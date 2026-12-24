@@ -7,3 +7,8 @@ data/
 !.env.example
 next-env.d.ts
 *.tsbuildinfo
+npm-cache/
+checksarvam
+npm
+tsx
+server/scripts/try-sarvam.ts
