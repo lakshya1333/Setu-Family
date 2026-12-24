@@ -1,0 +1,25 @@
+0 verbose cli C:\Program Files\nodejs\node.exe C:\Program Files\nodejs\node_modules\npm\bin\npm-cli.js
+1 info using npm@10.9.2
+2 info using node@v22.13.1
+3 silly config load:file:C:\Program Files\nodejs\node_modules\npm\npmrc
+4 info config found workspace root at D:\Sarvam\setu-family
+5 silly config load:file:D:\Sarvam\setu-family\.npmrc
+6 silly config load:file:C:\Users\LAKSHYA\.npmrc
+7 silly config load:file:C:\Users\LAKSHYA\AppData\Roaming\npm\etc\npmrc
+8 verbose title npm exec tsx scripts/try-sarvam.ts
+9 verbose argv "exec" "--" "tsx" "scripts/try-sarvam.ts"
+10 verbose logfile logs-max:10 dir:D:\Sarvam\setu-family\server\npm-cache\_logs\2026-12-24T18_51_44_109Z-
+11 verbose logfile D:\Sarvam\setu-family\server\npm-cache\_logs\2026-12-24T18_51_44_109Z-debug-0.log
+12 silly logfile done cleaning log files
+13 http fetch GET 200 https://registry.npmjs.org/npm 311ms
+14 verbose cwd D:\Sarvam\setu-family\server
+15 verbose os Windows_NT 10.0.26300
+16 verbose node v22.13.1
+17 verbose npm  v10.9.2
+18 notice
+18 notice New [31mmajor[39m version of npm available! [31m10.9.2[39m -> [34m12.2.3[39m
+18 notice Changelog: [34mhttps://github.com/npm/cli/releases/tag/v12.2.3[39m
+18 notice To update run: [4mnpm install -g npm@12.2.3[24m
+18 notice  { force: true, [Symbol(proc-log.meta)]: true }
+19 verbose exit 0
+20 info ok

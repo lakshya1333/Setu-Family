@@ -1,0 +1,32 @@
+export type Message = {
+  id: string;
+  sender: string;
+  /** Local time exactly as the export recorded it: YYYY-MM-DDTHH:mm */
+  at: string;
+  text: string;
+  media: boolean;
+};
+
+export type ItemType = "question" | "request" | "promise" | "date" | "info";
+export type ItemStatus = "open" | "done" | "cancelled" | "dismissed";
+
+export type Source = { messageId: string; sender: string; at: string; text: string };
+
+export type Item = {
+  id: string;
+  type: ItemType;
+  summary: string;
+  suggestedAction: string;
+  person: string;
+  dueDate: string | null;
+  confidence: number;
+  status: ItemStatus;
+  quote: string;
+  source: Source;
+  context: Source[];
+  answer: Source | null;
+  /** Set on the screen when saved: did the person importing send or promise this? */
+  mine?: boolean;
+  /** Hand-written sample result, not produced by Sarvam. */
+  demo?: boolean;
+};
