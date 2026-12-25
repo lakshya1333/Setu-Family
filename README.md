@@ -2,7 +2,7 @@
 
 **Maa ki baat, chat mein khoye nahi.** No parent's message gets buried.
 
-Import a WhatsApp chat export. Setu finds unanswered questions, promises and dates, shows the original message for each, and keeps them in a family inbox.
+Parents ask for help by voice in Hindi or English. Children import a WhatsApp chat export, and Setu finds unanswered questions, promises and dates, shows the original message for each, and keeps them in a family inbox.
 
 ## Run it
 
@@ -31,13 +31,28 @@ Sarvam 105B, `sarvam-105b-conversations` (`server/src/extract.ts`):
 
 Code rejects any item or answer whose quote is not really in the cited message. Speaker and time always come from the chat file, never from the model.
 
-Saaras (speech-to-text) and Bulbul (text-to-speech) arrive with the voice assistant in the next phase.
+Voice assistant, on the parent screen (`/parent`):
+
+1. Saaras (`saaras:v4`) turns the parent's speech into text.
+2. Sarvam 105B answers only from the family's guides. If no guide fits, it offers to ask the child.
+3. Bulbul (`bulbul:v3`) speaks the answer.
+
+A child's reply to a question is saved as a guide, so the next ask is answered at once.
+
+## Try the voice loop
+
+1. Open Guides and add the example guides.
+2. Open the parent screen, tap the microphone and ask "TV par Netflix kaise chalega?"
+3. Ask something with no guide, send it to your child, then answer it on the Guides page.
+
+The microphone works on `localhost` or over HTTPS, so testing on a phone needs a deployed link.
 
 ## Privacy
 
 - Nothing is sent to Sarvam until you press "Send to Sarvam and read".
 - Card, Aadhaar, OTP, PIN and password patterns are hidden first. This is pattern matching and can miss things.
-- Items are saved only after you confirm them, and can all be deleted.
+- Items are saved only after you confirm them, and all data can be deleted.
+- On the parent screen, the recording and question are sent to Sarvam when the parent asks.
 - There is no sign-in yet, so the API listens on this computer only. Do not put it on the internet.
 
 ## Code

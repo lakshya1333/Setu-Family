@@ -108,7 +108,7 @@ export default function ImportPage() {
   async function deleteAll() {
     try {
       await api("/items", "DELETE");
-      setNote("All saved items are deleted.");
+      setNote("All saved data is deleted.");
     } catch (e) {
       setError((e as Error).message);
     }
@@ -181,7 +181,7 @@ export default function ImportPage() {
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Button variant="secondary" onClick={showSample}>See sample results</Button>
               {confirmDelete ? (
-                <span className="flex flex-wrap items-center gap-2 text-sm sm:ml-auto">Delete every saved item for good?<Button size="sm" onClick={deleteAll}>Delete all</Button><Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>Keep</Button></span>
+                <span className="flex flex-wrap items-center gap-2 text-sm sm:ml-auto">Delete all items, guides and questions for good?<Button size="sm" onClick={deleteAll}>Delete all</Button><Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>Keep</Button></span>
               ) : (
                 <Button variant="danger" className="sm:ml-auto" onClick={() => setConfirmDelete(true)}>Delete saved data</Button>
               )}

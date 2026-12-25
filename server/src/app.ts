@@ -1,9 +1,14 @@
 import express, { type ErrorRequestHandler } from "express";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
+import { answerFromGuides } from "./assistant.js";
 import { extract } from "./extract.js";
+import { LANGUAGE_CODES } from "./languages.js";
 import { redact } from "./redact.js";
 import { SarvamError, type Complete } from "./sarvam.js";
 import type { Store } from "./store.js";
+import type { Guide, HelpRequest } from "./types.js";
+import type { Voice } from "./voice.js";
 import { parseChat } from "./whatsapp.js";
 
 export const MAX_MESSAGES = 600;
@@ -26,7 +31,11 @@ const Item = z.object({
   demo: z.boolean().optional(),
 });
 
-export function createApp(store: Store, complete: Complete | null) {
+const NO_KEY = "Sarvam is not connected. Add SARVAM_API_KEY to the .env file and restart.";
+const Lang = z.enum(LANGUAGE_CODES);
+const Words = (max: number) => z.string().trim().min(1).max(max);
+
+export function createApp(store: Store, complete: Complete | null, voice: Voice | null = null) {
   const app = express();
   // Only the local web app may call this API. Without sign-in, never expose it to the internet.
   app.use((req, res, next) => {
@@ -101,9 +110,70 @@ export function createApp(store: Store, complete: Complete | null) {
     res.status(204).end();
   });
 
+  app.get("/api/guides", async (_req, res) => void res.json(await store.docs<Guide>("guide")));
+
+  const saveGuide = async (title: string, body: string) => {
+    const guide: Guide = { id: randomUUID(), title: redact(title).text, body: redact(body).text, updatedAt: new Date().toISOString() };
+    await store.putDoc("guide", guide);
+    return guide;
+  };
+
+  app.post("/api/guides", async (req, res) => {
+    const { title, body } = z.object({ title: Words(200), body: Words(3000) }).parse(req.body);
+    res.json(await saveGuide(title, body));
+  });
+
+  app.delete("/api/guides/:id", async (req, res) => {
+    await store.removeDoc("guide", z.string().uuid().parse(req.params.id));
+    res.status(204).end();
+  });
+
+  app.get("/api/requests", async (_req, res) => void res.json(await store.docs<HelpRequest>("request")));
+
+  app.post("/api/requests", async (req, res) => {
+    const { question, language } = z.object({ question: Words(500), language: Lang }).parse(req.body);
+    const request: HelpRequest = { id: randomUUID(), question: redact(question).text, language, status: "open", answer: "", createdAt: new Date().toISOString() };
+    await store.putDoc("request", request);
+    res.json(request);
+  });
+
+  // The child's reply answers the request and becomes a guide, so the next ask is answered at once.
+  app.post("/api/requests/:id/answer", async (req, res) => {
+    const { answer } = z.object({ answer: Words(3000) }).parse(req.body);
+    const request = (await store.docs<HelpRequest>("request")).find((r) => r.id === req.params.id);
+    if (!request) return void res.status(404).json({ error: "That question no longer exists." });
+    if (request.status === "answered") return void res.status(409).json({ error: "That question is already answered." });
+    const guide = await saveGuide(request.question, answer);
+    const done: HelpRequest = { ...request, status: "answered", answer: guide.body };
+    await store.putDoc("request", done);
+    res.json(done);
+  });
+
+  app.post("/api/transcribe", express.raw({ type: "audio/*", limit: "5mb" }), async (req, res) => {
+    const language = Lang.parse(req.query.language);
+    if (!voice) return void res.status(503).json({ error: NO_KEY });
+    if (!Buffer.isBuffer(req.body) || !req.body.length) return void res.status(400).json({ error: "The recording was empty. Try again." });
+    const text = await voice.transcribe(req.body, req.headers["content-type"]!, language);
+    if (!text) return void res.status(422).json({ error: "I could not hear any words. Hold the phone closer and try again." });
+    res.json({ text: redact(text).text });
+  });
+
+  app.post("/api/ask", async (req, res) => {
+    const { question, language } = z.object({ question: Words(500), language: Lang }).parse(req.body);
+    if (!complete) return void res.status(503).json({ error: NO_KEY });
+    res.json(await answerFromGuides(redact(question).text, language, await store.docs<Guide>("guide"), complete));
+  });
+
+  app.post("/api/speak", async (req, res) => {
+    const { text, language } = z.object({ text: Words(3000), language: Lang }).parse(req.body);
+    if (!voice) return void res.status(503).json({ error: NO_KEY });
+    res.json({ audio: await voice.speak(text, language) });
+  });
+
   const onError: ErrorRequestHandler = (err, _req, res, _next) => {
+    if (err instanceof SarvamError) return void res.status(502).json({ error: err.message });
     if (err instanceof z.ZodError) return void res.status(400).json({ error: "The request was not in the expected format." });
-    if (err?.type === "entity.too.large") return void res.status(413).json({ error: "That chat is too large. Upload a file under 2 MB." });
+    if (err?.type === "entity.too.large") return void res.status(413).json({ error: "That upload is too large." });
     console.error(err instanceof Error ? err.message : err);
     res.status(500).json({ error: "Something went wrong on the server. Retry, and check the terminal if it continues." });
   };

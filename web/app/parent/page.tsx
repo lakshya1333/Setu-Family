@@ -1,0 +1,190 @@
+"use client";
+import { Loader2, Mic, Send, Square, Volume2 } from "lucide-react";
+import { motion } from "motion/react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Mark } from "@/components/shell";
+import { cn } from "@/components/ui";
+import { api } from "@/lib/api";
+import { STRINGS, type Language } from "@/lib/strings";
+import { useFamily } from "@/lib/use-family";
+import { transcribe, useRecorder, useSpeaker } from "@/lib/voice";
+
+type Answer = { found: false } | { found: true; answer: string; guide: { title: string } };
+type Ask =
+  | { step: "idle" | "hearing" }
+  | { step: "thinking"; question: string }
+  | { step: "answer"; question: string; answer: Answer; sent: boolean };
+
+const big = "flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl px-5 text-lg font-semibold disabled:opacity-50";
+
+export default function ParentPage() {
+  const [language, setLanguage] = useState<Language>("hi-IN");
+  const [tab, setTab] = useState<"ask" | "guides" | "mine">("ask");
+  const [ask, setAsk] = useState<Ask>({ step: "idle" });
+  const [typed, setTyped] = useState("");
+  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
+  const family = useFamily();
+  const speaker = useSpeaker();
+  const t = STRINGS[language];
+
+  useEffect(() => {
+    const saved = localStorage.getItem("setu-language");
+    if (saved && saved in STRINGS) setLanguage(saved as Language);
+  }, []);
+
+  const fail = (e: unknown) => setError((e as Error).message);
+  const say = (text: string) => speaker.play(text, language).catch(fail);
+
+  async function submit(question: string) {
+    setError("");
+    setAsk({ step: "thinking", question });
+    try {
+      const answer = await api<Answer>("/ask", "POST", { question, language });
+      setAsk({ step: "answer", question, answer, sent: false });
+      say(answer.found ? answer.answer : STRINGS[language].unknown);
+    } catch (e) {
+      setAsk({ step: "idle" });
+      setTyped(question);
+      fail(e);
+    }
+  }
+
+  const recorder = useRecorder(async (audio) => {
+    setAsk({ step: "hearing" });
+    try {
+      await submit(await transcribe(audio, language));
+    } catch (e) {
+      setAsk({ step: "idle" });
+      fail(e);
+    }
+  });
+
+  async function mic() {
+    if (recorder.recording) return recorder.stop();
+    setError("");
+    speaker.stop();
+    try {
+      await recorder.start();
+    } catch {
+      setError(t.micBlocked);
+    }
+  }
+
+  async function sendToChild(question: string) {
+    setSending(true);
+    try {
+      await api("/requests", "POST", { question, language });
+      setAsk((a) => (a.step === "answer" ? { ...a, sent: true } : a));
+      family.load();
+    } catch (e) {
+      fail(e);
+    }
+    setSending(false);
+  }
+
+  const busy = ask.step === "hearing" || ask.step === "thinking";
+
+  return (
+    <main lang={language.slice(0, 2)} className="mx-auto min-h-dvh max-w-md px-5 pt-5 pb-32 text-lg">
+      <header className="flex items-center justify-between gap-3">
+        <Link href="/" aria-label="Child dashboard" className="flex items-center gap-2 font-serif text-2xl"><Mark className="w-8 text-clay" />{t.greeting}</Link>
+        <div role="group" aria-label="Language" className="flex rounded-xl bg-cream p-1">
+          {(Object.keys(STRINGS) as Language[]).map((code) => (
+            <button key={code} type="button" aria-pressed={code === language} disabled={recorder.recording || busy} onClick={() => { speaker.stop(); setLanguage(code); setAsk({ step: "idle" }); localStorage.setItem("setu-language", code); }} className={cn("min-h-11 rounded-lg px-3 text-base", code === language && "bg-navy text-ivory")}>
+              {STRINGS[code].label}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      {error && <p role="alert" className="mt-5 rounded-2xl border border-clay/40 bg-clay/5 px-4 py-3 text-base">{error}</p>}
+
+      {tab === "ask" && ask.step !== "answer" && (
+        <section className="flex flex-col items-center pt-10 text-center">
+          <motion.button type="button" onClick={mic} disabled={busy} aria-label={recorder.recording ? t.stop : t.tap} whileTap={{ scale: 0.95 }} animate={{ boxShadow: `0 0 0 ${recorder.recording ? 10 + (recorder.levels.at(-1) ?? 0) * 34 : 0}px rgba(233,182,107,0.4)` }} className={cn("grid size-48 place-items-center rounded-full text-ivory", recorder.recording ? "bg-clay" : "bg-navy")}>
+            {busy ? <Loader2 size={60} className="animate-spin" /> : recorder.recording ? <Square size={52} fill="currentColor" /> : <Mic size={72} />}
+          </motion.button>
+          <div aria-hidden className="mt-8 flex h-10 items-center gap-1">
+            {recorder.levels.map((l, i) => <span key={i} className={cn("w-1.5 rounded-full", recorder.recording ? "bg-clay" : "bg-line")} style={{ height: `${6 + l * 34}px` }} />)}
+          </div>
+          <p role="status" className="mt-4 text-2xl font-medium text-balance">{recorder.recording ? t.listening : ask.step === "hearing" ? t.hearing : ask.step === "thinking" ? t.thinking : t.tap}</p>
+          {ask.step === "thinking" && <p className="mt-3 text-muted">“{ask.question}”</p>}
+          {!busy && !recorder.recording && (
+            <form className="mt-10 flex w-full gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { submit(typed.trim()); setTyped(""); } }}>
+              <input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={500} aria-label={t.type} placeholder={t.type} className="min-h-14 min-w-0 flex-1 rounded-2xl border border-line bg-white px-4" />
+              <button type="submit" aria-label={t.send} className="grid min-h-14 w-14 place-items-center rounded-2xl bg-navy text-ivory"><Send /></button>
+            </form>
+          )}
+        </section>
+      )}
+
+      {tab === "ask" && ask.step === "answer" && (
+        <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-5 pt-7">
+          <p className="text-base text-muted">{t.youAsked}<span className="mt-1 block text-xl text-navy">“{ask.question}”</span></p>
+          <div className="rounded-3xl bg-cream p-5">
+            {ask.answer.found ? (
+              <>
+                <p className="text-[22px] leading-relaxed whitespace-pre-line">{ask.answer.answer}</p>
+                <p className="mt-4 text-base text-muted">{t.from}: {ask.answer.guide.title}</p>
+              </>
+            ) : (
+              <p className="text-2xl">{ask.sent ? t.sent : t.unknown}</p>
+            )}
+          </div>
+          {ask.answer.found && (
+            <button type="button" className={cn(big, "bg-clay text-ivory")} disabled={speaker.state === "loading"} onClick={() => (speaker.state === "playing" ? speaker.stop() : say((ask.answer as { answer: string }).answer))}>
+              {speaker.state === "loading" ? <Loader2 className="animate-spin" /> : speaker.state === "playing" ? <Square fill="currentColor" size={18} /> : <Volume2 />}
+              {speaker.state === "playing" ? t.stop : t.play}
+            </button>
+          )}
+          {!ask.sent && (
+            <button type="button" disabled={sending} className={cn(big, ask.answer.found ? "border-2 border-line" : "bg-clay text-ivory")} onClick={() => sendToChild(ask.question)}>
+              <Send size={20} />{t.askChild}
+            </button>
+          )}
+          <button type="button" className={cn(big, "bg-navy text-ivory")} onClick={() => { speaker.stop(); setError(""); setAsk({ step: "idle" }); }}><Mic />{t.again}</button>
+        </motion.section>
+      )}
+
+      {tab === "guides" && (
+        <section className="space-y-3 pt-7">
+          {family.data && !family.data.guides.length && <p className="text-muted">{t.noGuides}</p>}
+          {family.data?.guides.map((g) => (
+            <details key={g.id} className="rounded-2xl bg-cream px-5 py-4">
+              <summary className="min-h-9 text-xl font-medium">{g.title}</summary>
+              <p className="mt-3 text-xl leading-relaxed whitespace-pre-line">{g.body}</p>
+              <button type="button" className={cn(big, "mt-4 bg-navy text-ivory")} onClick={() => say(`${g.title}. ${g.body}`.slice(0, 2500))}><Volume2 />{t.play}</button>
+            </details>
+          ))}
+        </section>
+      )}
+
+      {tab === "mine" && (
+        <section className="pt-7">
+          {family.data && !family.data.requests.length && <p className="text-muted">{t.noRequests}</p>}
+          {[...(family.data?.requests ?? [])].reverse().map((r) => (
+            <article key={r.id} className="border-b border-line py-5">
+              <p className={cn("text-base font-semibold", r.status === "answered" ? "text-clay" : "text-muted")}>{r.status === "answered" ? t.answered : t.waiting}</p>
+              <p className="mt-1 text-xl">“{r.question}”</p>
+              {r.answer && (
+                <>
+                  <p className="mt-3 rounded-2xl bg-cream p-4 whitespace-pre-line">{r.answer}</p>
+                  <button type="button" className={cn(big, "mt-3 border-2 border-line")} onClick={() => say(r.answer.slice(0, 2500))}><Volume2 />{t.play}</button>
+                </>
+              )}
+            </article>
+          ))}
+        </section>
+      )}
+      {family.error && tab !== "ask" && <p role="alert" className="mt-4 text-base">{family.error}</p>}
+
+      <nav className="fixed inset-x-0 bottom-0 mx-auto grid max-w-md grid-cols-3 gap-2 border-t border-line bg-ivory p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
+        {(["ask", "guides", "mine"] as const).map((id) => (
+          <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => { speaker.stop(); setTab(id); }} className={cn("min-h-14 rounded-2xl text-base font-semibold", tab === id ? "bg-navy text-ivory" : "text-muted")}>{t[id]}</button>
+        ))}
+      </nav>
+    </main>
+  );
+}

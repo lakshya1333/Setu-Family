@@ -30,3 +30,14 @@ export type Item = {
   /** Hand-written sample result, not produced by Sarvam. */
   demo?: boolean;
 };
+
+export type Guide = { id: string; title: string; body: string; updatedAt: string };
+
+export type HelpRequest = {
+  id: string;
+  question: string;
+  language: string;
+  status: "open" | "answered";
+  answer: string;
+  createdAt: string;
+};
