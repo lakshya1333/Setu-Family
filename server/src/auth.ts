@@ -20,11 +20,11 @@ const WINDOW = 15 * 60_000;
 const MAX_WRONG = 20;
 const NOT_SAVED = "This is the public demo, so nothing is saved. Sign in with the family passcode to make changes.";
 /** All a visitor may call. Everything else is refused before it reaches any data. */
-const GUEST = new Set(["GET /api/items", "GET /api/guides", "GET /api/requests", "POST /api/transcribe", "POST /api/ask", "POST /api/speak", "POST /api/imports/preview", "POST /api/imports/extract"]);
+const GUEST = new Set(["GET /api/items", "GET /api/guides", "GET /api/requests", "POST /api/transcribe", "POST /api/ask", "POST /api/speak", "POST /api/read", "POST /api/imports/preview", "POST /api/imports/extract"]);
 const GUEST_PER_MINUTE = 40;
 const GUEST_TEXT: Record<string, [field: string, max: number]> = { "/api/ask": ["question", 300], "/api/speak": ["text", 900] };
 /** Routes that spend Sarvam credits, and how much of the daily allowance each uses. */
-const COSTS: Record<string, number> = { "/api/imports/extract": 10, "/api/transcribe": 1, "/api/ask": 1, "/api/speak": 1 };
+const COSTS: Record<string, number> = { "/api/imports/extract": 10, "/api/transcribe": 1, "/api/ask": 1, "/api/speak": 1, "/api/read": 5 };
 
 /** Counts Sarvam use and says whether it still fits today. */
 function allowance(limit: number) {
@@ -82,7 +82,7 @@ export function addSignIn(app: Express, { passcode, origin, dailyLimit = 300, gu
 
   const forGuest = (route: string, cost: number): RequestHandler => (req, res, next) => {
     if (!GUEST.has(`${req.method} ${route}`)) return void res.status(403).json({ error: NOT_SAVED });
-    if (+(req.headers["content-length"] ?? 0) > 1_500_000 && route === "/api/transcribe") return void res.status(413).json({ error: "That recording is too long for the demo." });
+    if (+(req.headers["content-length"] ?? 0) > 1_500_000 && (route === "/api/transcribe" || route === "/api/read")) return void res.status(413).json({ error: "That file is too large for the demo." });
     const go = () => {
       recent = recent.filter((r) => r.at > Date.now() - 60_000);
       if (cost && recent.reduce((n, r) => n + r.cost, 0) + cost > GUEST_PER_MINUTE) return void res.status(429).json({ error: "The demo is busy. Wait a minute, then try again." });

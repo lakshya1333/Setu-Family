@@ -15,6 +15,7 @@ export default function GuidesPage() {
   const [body, setBody] = useState("");
   const [query, setQuery] = useState("");
   const [replies, setReplies] = useState<Record<string, string>>({});
+  const [inParentLanguage, setInParentLanguage] = useState<Record<string, boolean>>({});
   const [failed, setFailed] = useState("");
   const [busy, setBusy] = useState(false);
   const guest = useSession()?.guest;
@@ -43,8 +44,12 @@ export default function GuidesPage() {
         <section className="mb-10">
           <h2 className="font-serif text-2xl">{open.length === 1 ? "A question for you" : `${open.length} questions for you`}</h2>
           {open.map((r) => (
-            <form key={r.id} className="border-b border-line py-4" onSubmit={(e) => { e.preventDefault(); run(() => api(`/requests/${r.id}/answer`, "POST", { answer: replies[r.id] })); }}>
+            <form key={r.id} className="border-b border-line py-4" onSubmit={(e) => { e.preventDefault(); run(() => api(`/requests/${r.id}/answer`, "POST", { answer: replies[r.id], fromEnglish: r.language !== "en-IN" && !inParentLanguage[r.id] })); }}>
               <label htmlFor={r.id} className="block text-lg font-medium">“{r.question}”</label>
+              {r.english && <p className="mt-1 text-sm text-muted">In English: {r.english}</p>}
+              {r.language !== "en-IN" && (
+                <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-navy" checked={!inParentLanguage[r.id]} onChange={(e) => setInParentLanguage({ ...inParentLanguage, [r.id]: !e.target.checked })} />I am writing in English. Translate it for them.</label>
+              )}
               <textarea id={r.id} required rows={4} maxLength={3000} placeholder="Write the steps, one per line" value={replies[r.id] ?? ""} onChange={(e) => setReplies({ ...replies, [r.id]: e.target.value })} className={`${field} mt-3`} />
               <Button type="submit" className="mt-2" disabled={busy}>Send answer and save as guide</Button>
             </form>

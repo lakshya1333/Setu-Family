@@ -37,6 +37,10 @@ Voice assistant, on the parent screen (`/parent`):
 2. Sarvam 105B answers only from the family's guides. If no guide fits, it offers to ask the child.
 3. Bulbul (`bulbul:v3`) speaks the answer.
 
+Read a paper: the parent photographs a bill or letter. Sarvam Vision reads it and Sarvam 105B explains it aloud. An amount or date is shown only if it appears in the words read from the paper. The photo is sent to Sarvam and is not stored.
+
+Translation: Sarvam Translate (`mayura:v1`) shows the child the parent's question in English and turns an English reply into the parent's language.
+
 A child's reply to a question is saved as a guide, so the next ask is answered at once.
 
 ## Try the voice loop

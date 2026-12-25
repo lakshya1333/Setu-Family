@@ -36,6 +36,8 @@ export type Guide = { id: string; title: string; body: string; updatedAt: string
 export type HelpRequest = {
   id: string;
   question: string;
+  /** The question in English, when the parent asked in another language. */
+  english?: string;
   language: string;
   status: "open" | "answered";
   answer: string;

@@ -4,7 +4,9 @@ import { z } from "zod";
 import { answerFromGuides } from "./assistant.js";
 import { addSignIn, type Access } from "./auth.js";
 import { extract } from "./extract.js";
-import { LANGUAGE_CODES } from "./languages.js";
+import type { Documents } from "./documents.js";
+import { explainPaper } from "./explain.js";
+import { LANGUAGE_CODES, type Language } from "./languages.js";
 import { redact } from "./redact.js";
 import { SarvamError, type Complete } from "./sarvam.js";
 import type { Store } from "./store.js";
@@ -36,7 +38,7 @@ const NO_KEY = "Sarvam is not connected. Add SARVAM_API_KEY to the .env file and
 const Lang = z.enum(LANGUAGE_CODES);
 const Words = (max: number) => z.string().trim().min(1).max(max);
 
-export function createApp(store: Store, complete: Complete | null, voice: Voice | null = null, access: Access = {}) {
+export function createApp(store: Store, complete: Complete | null, voice: Voice | null = null, access: Access = {}, documents: Documents | null = null) {
   const app = express();
   // Only the web app may call this API: on this computer, or at the deployed address.
   app.use((req, res, next) => {
@@ -134,18 +136,27 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
 
   app.post("/api/requests", async (req, res) => {
     const { question, language } = z.object({ question: Words(500), language: Lang }).parse(req.body);
-    const request: HelpRequest = { id: randomUUID(), question: redact(question).text, language, status: "open", answer: "", createdAt: new Date().toISOString() };
+    const clean = redact(question).text;
+    // An English copy for the child. A failed translation must not lose the parent's question.
+    let english = "";
+    if (documents && language !== "en-IN") english = await documents.translate(clean, language, "en-IN").catch(() => "");
+    const request: HelpRequest = { id: randomUUID(), question: clean, english, language, status: "open", answer: "", createdAt: new Date().toISOString() };
     await store.putDoc("request", request);
     res.json(request);
   });
 
   // The child's reply answers the request and becomes a guide, so the next ask is answered at once.
   app.post("/api/requests/:id/answer", async (req, res) => {
-    const { answer } = z.object({ answer: Words(3000) }).parse(req.body);
+    const { answer, fromEnglish } = z.object({ answer: Words(3000), fromEnglish: z.boolean().default(false) }).parse(req.body);
     const request = (await store.docs<HelpRequest>("request")).find((r) => r.id === req.params.id);
     if (!request) return void res.status(404).json({ error: "That question no longer exists." });
     if (request.status === "answered") return void res.status(409).json({ error: "That question is already answered." });
-    const guide = await saveGuide(request.question, answer);
+    let reply = answer;
+    if (fromEnglish && request.language !== "en-IN") {
+      if (!documents) return void res.status(503).json({ error: NO_KEY });
+      reply = await documents.translate(redact(answer).text, "en-IN", request.language as Language);
+    }
+    const guide = await saveGuide(request.question, reply);
     const done: HelpRequest = { ...request, status: "answered", answer: guide.body };
     await store.putDoc("request", done);
     res.json(done);
@@ -158,6 +169,18 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
     const text = await voice.transcribe(req.body, req.headers["content-type"]!, language);
     if (!text) return void res.status(422).json({ error: "I could not hear any words. Hold the phone closer and try again." });
     res.json({ text: redact(text).text });
+  });
+
+  // A photo of a bill or letter. It is sent to Sarvam and not stored.
+  app.post("/api/read", express.raw({ type: ["image/jpeg", "image/png"], limit: "4mb" }), async (req, res) => {
+    const language = Lang.parse(req.query.language);
+    if (!documents || !complete) return void res.status(503).json({ error: NO_KEY });
+    if (!Buffer.isBuffer(req.body) || !req.body.length) return void res.status(400).json({ error: "Choose a photo of the paper." });
+    const paper = redact(await documents.read(req.body, req.headers["content-type"]!)).text;
+    if (!paper.trim()) return void res.status(422).json({ error: "No words could be read. Take the photo again in better light." });
+    const explained = await explainPaper(paper, language, complete);
+    if (!explained) return void res.status(502).json({ error: "The paper could not be explained. Try again." });
+    res.json(explained);
   });
 
   app.post("/api/ask", async (req, res) => {

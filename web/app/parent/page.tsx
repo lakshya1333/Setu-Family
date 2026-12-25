@@ -1,5 +1,5 @@
 "use client";
-import { Loader2, Mic, Send, Square, Volume2 } from "lucide-react";
+import { Camera, Loader2, Mic, Send, Square, Volume2 } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -9,6 +9,7 @@ import { cn } from "@/components/ui";
 import { api } from "@/lib/api";
 import { STRINGS, type Language } from "@/lib/strings";
 import { useFamily } from "@/lib/use-family";
+import { readPaper, type Paper } from "@/lib/paper";
 import { useSession } from "@/lib/session";
 import { transcribe, useRecorder, useSpeaker } from "@/lib/voice";
 
@@ -27,6 +28,7 @@ export default function ParentPage() {
   const [typed, setTyped] = useState("");
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
+  const [paper, setPaper] = useState<"reading" | Paper | null>(null);
   const family = useFamily();
   const speaker = useSpeaker();
   const t = STRINGS[language];
@@ -87,6 +89,21 @@ export default function ParentPage() {
     setSending(false);
   }
 
+  async function photo(file?: File) {
+    if (!file) return;
+    setError("");
+    speaker.stop();
+    setPaper("reading");
+    try {
+      const read = await readPaper(file, language);
+      setPaper(read);
+      say([read.summary, read.amount && `${t.amount}: ${read.amount}`, read.due && `${t.due}: ${read.due}`].filter(Boolean).join(". "));
+    } catch (e) {
+      setPaper(null);
+      fail(e);
+    }
+  }
+
   const busy = ask.step === "hearing" || ask.step === "thinking";
 
   return (
@@ -102,7 +119,7 @@ export default function ParentPage() {
 
       {error && <p role="alert" className="mt-5 rounded-2xl border border-clay/40 bg-clay/5 px-4 py-3 text-base">{error}</p>}
 
-      {tab === "ask" && ask.step !== "answer" && (
+      {tab === "ask" && ask.step !== "answer" && !paper && (
         <section className="flex flex-col items-center pt-10 text-center">
           <motion.button type="button" onClick={mic} disabled={busy} aria-label={recorder.recording ? t.stop : t.tap} whileTap={{ scale: 0.95 }} animate={{ boxShadow: `0 0 0 ${recorder.recording ? 10 + (recorder.levels.at(-1) ?? 0) * 34 : 0}px rgba(233,182,107,0.4)` }} className={cn("grid size-48 place-items-center rounded-full text-ivory", recorder.recording ? "bg-clay" : "bg-navy")}>
             {busy ? <Loader2 size={60} className="animate-spin" /> : recorder.recording ? <Square size={52} fill="currentColor" /> : <Mic size={72} />}
@@ -117,6 +134,12 @@ export default function ParentPage() {
               <input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={500} aria-label={t.type} placeholder={t.type} className="min-h-14 min-w-0 flex-1 rounded-2xl border border-line bg-white px-4" />
               <button type="submit" aria-label={t.send} className="grid min-h-14 w-14 place-items-center rounded-2xl bg-navy text-ivory"><Send /></button>
             </form>
+          )}
+          {!busy && !recorder.recording && (
+            <label className={cn(big, "mt-3 cursor-pointer border-2 border-line focus-within:outline-2 focus-within:outline-clay")}>
+              <Camera size={22} />{t.readPaper}
+              <input type="file" accept="image/*" className="sr-only" onChange={(e) => { photo(e.target.files?.[0]); e.target.value = ""; }} />
+            </label>
           )}
         </section>
       )}
@@ -147,6 +170,26 @@ export default function ParentPage() {
           )}
           <button type="button" className={cn(big, "bg-navy text-ivory")} onClick={() => { speaker.stop(); setError(""); setAsk({ step: "idle" }); }}><Mic />{t.again}</button>
         </motion.section>
+      )}
+
+      {tab === "ask" && paper && (
+        <section className="space-y-5 pt-7">
+          {paper === "reading" ? (
+            <div role="status" className="flex flex-col items-center gap-5 pt-14 text-center text-2xl"><Loader2 size={56} className="animate-spin text-clay" />{t.reading}</div>
+          ) : (
+            <>
+              <div className="rounded-3xl bg-cream p-5">
+                <p className="text-[22px] leading-relaxed">{paper.summary}</p>
+                {paper.amount && <p className="mt-4 text-base text-muted">{t.amount}<span className="block text-3xl font-semibold text-navy">{paper.amount}</span></p>}
+                {paper.due && <p className="mt-3 text-base text-muted">{t.due}<span className="block text-3xl font-semibold text-navy">{paper.due}</span></p>}
+              </div>
+              <button type="button" className={cn(big, "bg-clay text-ivory")} onClick={() => (speaker.state === "playing" ? speaker.stop() : say([paper.summary, paper.amount, paper.due].filter(Boolean).join(". ")))}>
+                {speaker.state === "playing" ? <Square fill="currentColor" size={18} /> : <Volume2 />}{speaker.state === "playing" ? t.stop : t.play}
+              </button>
+              <button type="button" className={cn(big, "bg-navy text-ivory")} onClick={() => { speaker.stop(); setPaper(null); }}><Mic />{t.again}</button>
+            </>
+          )}
+        </section>
       )}
 
       {tab === "guides" && (
