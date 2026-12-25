@@ -5,6 +5,7 @@ import { Button, ErrorNote, PageTitle } from "@/components/ui";
 import { api } from "@/lib/api";
 import { SAMPLE_GUIDES } from "@/lib/sample-guides";
 import { useFamily } from "@/lib/use-family";
+import { useSession } from "@/lib/session";
 
 const field = "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-[15px]";
 
@@ -16,6 +17,7 @@ export default function GuidesPage() {
   const [replies, setReplies] = useState<Record<string, string>>({});
   const [failed, setFailed] = useState("");
   const [busy, setBusy] = useState(false);
+  const guest = useSession()?.guest;
 
   async function run(work: () => Promise<unknown>) {
     setBusy(true);
@@ -50,12 +52,14 @@ export default function GuidesPage() {
         </section>
       )}
 
+      {!guest && (
       <form className="space-y-3 rounded-2xl bg-cream p-5" onSubmit={(e) => { e.preventDefault(); run(async () => { await api("/guides", "POST", { title, body }); setTitle(""); setBody(""); }); }}>
         <h2 className="font-serif text-2xl">Add a guide</h2>
         <input required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Title" placeholder="Title, for example: Starting the washing machine" className={field} />
         <textarea required rows={5} maxLength={3000} value={body} onChange={(e) => setBody(e.target.value)} aria-label="Steps" placeholder={"Steps, one per line"} className={field} />
         <Button type="submit" disabled={busy}>Save guide</Button>
       </form>
+      )}
 
       <section className="mt-8">
         {!data && !error && <div aria-label="Loading" className="h-24 animate-pulse rounded-xl bg-cream" />}
@@ -70,7 +74,7 @@ export default function GuidesPage() {
           <details key={g.id} className="border-b border-line py-3">
             <summary className="min-h-8 font-medium">{g.title}</summary>
             <p className="mt-2 text-[15px] leading-relaxed whitespace-pre-line text-muted">{g.body}</p>
-            <Button variant="danger" size="sm" className="mt-2" disabled={busy} onClick={() => run(() => api(`/guides/${g.id}`, "DELETE"))}><Trash2 size={14} />Delete guide</Button>
+            {!guest && <Button variant="danger" size="sm" className="mt-2" disabled={busy} onClick={() => run(() => api(`/guides/${g.id}`, "DELETE"))}><Trash2 size={14} />Delete guide</Button>}
           </details>
         ))}
         {!!data?.guides.length && !shown.length && <p className="py-6 text-muted">No guide matches that search.</p>}

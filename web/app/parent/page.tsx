@@ -3,11 +3,13 @@ import { Loader2, Mic, Send, Square, Volume2 } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { DemoNote } from "@/components/demo-note";
 import { Mark } from "@/components/shell";
 import { cn } from "@/components/ui";
 import { api } from "@/lib/api";
 import { STRINGS, type Language } from "@/lib/strings";
 import { useFamily } from "@/lib/use-family";
+import { useSession } from "@/lib/session";
 import { transcribe, useRecorder, useSpeaker } from "@/lib/voice";
 
 type Answer = { found: false } | { found: true; answer: string; guide: { title: string } };
@@ -28,6 +30,7 @@ export default function ParentPage() {
   const family = useFamily();
   const speaker = useSpeaker();
   const t = STRINGS[language];
+  const guest = useSession()?.guest;
 
   useEffect(() => {
     const saved = localStorage.getItem("setu-language");
@@ -87,17 +90,15 @@ export default function ParentPage() {
   const busy = ask.step === "hearing" || ask.step === "thinking";
 
   return (
-    <main lang={language.slice(0, 2)} className="mx-auto min-h-dvh max-w-md px-5 pt-5 pb-32 text-lg">
+    <main lang={language === "od-IN" ? "or" : language.slice(0, 2)} className="mx-auto min-h-dvh max-w-md px-5 pt-5 pb-32 text-lg">
       <header className="flex items-center justify-between gap-3">
         <Link href="/" aria-label="Child dashboard" className="flex items-center gap-2 font-serif text-2xl"><Mark className="w-8 text-clay" />{t.greeting}</Link>
-        <div role="group" aria-label="Language" className="flex rounded-xl bg-cream p-1">
-          {(Object.keys(STRINGS) as Language[]).map((code) => (
-            <button key={code} type="button" aria-pressed={code === language} disabled={recorder.recording || busy} onClick={() => { speaker.stop(); setLanguage(code); setAsk({ step: "idle" }); localStorage.setItem("setu-language", code); }} className={cn("min-h-11 rounded-lg px-3 text-base", code === language && "bg-navy text-ivory")}>
-              {STRINGS[code].label}
-            </button>
-          ))}
-        </div>
+        <select aria-label="Language" value={language} disabled={recorder.recording || busy} onChange={(e) => { const code = e.target.value as Language; speaker.stop(); setLanguage(code); setAsk({ step: "idle" }); localStorage.setItem("setu-language", code); }} className="min-h-12 rounded-xl border border-line bg-cream px-3 text-lg">
+          {(Object.keys(STRINGS) as Language[]).map((code) => <option key={code} value={code}>{STRINGS[code].label}</option>)}
+        </select>
       </header>
+
+      {guest && <DemoNote />}
 
       {error && <p role="alert" className="mt-5 rounded-2xl border border-clay/40 bg-clay/5 px-4 py-3 text-base">{error}</p>}
 
@@ -139,7 +140,7 @@ export default function ParentPage() {
               {speaker.state === "playing" ? t.stop : t.play}
             </button>
           )}
-          {!ask.sent && (
+          {!ask.sent && !guest && (
             <button type="button" disabled={sending} className={cn(big, ask.answer.found ? "border-2 border-line" : "bg-clay text-ivory")} onClick={() => sendToChild(ask.question)}>
               <Send size={20} />{t.askChild}
             </button>

@@ -10,6 +10,7 @@ import { Button, cn, ErrorNote, PageTitle } from "@/components/ui";
 import { api, extractChat, type ExtractEvent } from "@/lib/api";
 import { DEMO_ME, demoItems } from "@/lib/demo";
 import { day } from "@/lib/format";
+import { useSession } from "@/lib/session";
 import type { Item } from "@/lib/types";
 
 type Preview = { total: number; used: number; participants: string[]; from: string; to: string; ambiguousDates: boolean; dateOrder: string; hidden: number };
@@ -45,6 +46,7 @@ export default function ImportPage() {
   const [note, setNote] = useState("");
   const [canSignOut, setCanSignOut] = useState(false);
   const abort = useRef<AbortController | null>(null);
+  const guest = useSession()?.guest;
 
   useEffect(() => {
     api<{ sarvam: boolean }>("/health").then((h) => setConnected(h.sarvam)).catch((e) => setError(e.message));
@@ -65,6 +67,18 @@ export default function ImportPage() {
     } catch (e) {
       setError((e as Error).message);
       setStage({ name: "choose" });
+    }
+  }
+
+  // Demo visitors cannot upload: the server answers with the sample chat whatever is sent.
+  async function chooseSample() {
+    setError("");
+    try {
+      const preview = await api<Preview>("/imports/preview", "POST", { text: "sample" });
+      setMe("");
+      setStage({ name: "ready", text: "sample", file: "Sample family chat", preview });
+    } catch (e) {
+      setError((e as Error).message);
     }
   }
 
@@ -150,7 +164,7 @@ export default function ImportPage() {
         </ul>
         {stage.rejected > 0 && <p className="mt-3 text-sm text-muted">{stage.rejected} suggestion{stage.rejected > 1 ? "s were" : " was"} dropped because the quoted words were not in the chat.</p>}
         <div className="mt-6 flex flex-wrap gap-3">
-          {n > 0 && <Button disabled={!picked.size || busy} onClick={() => save(stage.items)}>{busy && <Loader2 size={16} className="animate-spin" />}Save {picked.size} to inbox</Button>}
+          {n > 0 && !guest && <Button disabled={!picked.size || busy} onClick={() => save(stage.items)}>{busy && <Loader2 size={16} className="animate-spin" />}Save {picked.size} to inbox</Button>}
           <Button variant="ghost" onClick={() => setStage({ name: "choose" })}>Discard and start again</Button>
         </div>
       </>
@@ -168,6 +182,12 @@ export default function ImportPage() {
       <AnimatePresence mode="wait">
         {(stage.name === "choose" || stage.name === "checking") && (
           <motion.div key="choose" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            {guest ? (
+              <div className="rounded-2xl border border-line p-6">
+                <p className="mb-4 max-w-md text-[15px]">Try it on an invented family&apos;s chat. Sarvam reads it live. With the family passcode you can upload your own.</p>
+                <Button onClick={chooseSample}>Read the sample family chat</Button>
+              </div>
+            ) : (
             <label
               htmlFor="file"
               onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
@@ -180,16 +200,17 @@ export default function ImportPage() {
               <span className="text-sm text-muted">.txt or .zip from WhatsApp</span>
               <input id="file" type="file" accept=".txt,.zip" className="sr-only" disabled={stage.name === "checking"} onChange={(e) => { choose(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
+            )}
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Button variant="secondary" onClick={showSample}>See sample results</Button>
-              {confirmDelete ? (
+              {guest ? null : confirmDelete ? (
                 <span className="flex flex-wrap items-center gap-2 text-sm sm:ml-auto">Delete all items, guides and questions for good?<Button size="sm" onClick={deleteAll}>Delete all</Button><Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>Keep</Button></span>
               ) : (
                 <Button variant="danger" className="sm:ml-auto" onClick={() => setConfirmDelete(true)}>Delete saved data</Button>
               )}
             </div>
             {note && <p role="status" className="mt-3 text-sm">{note}</p>}
-            {canSignOut && (
+            {canSignOut && !guest && (
               <Button variant="ghost" size="sm" className="mt-3 -ml-3" onClick={() => api("/session", "DELETE").then(() => window.location.assign("/login")).catch((e) => setError(e.message))}>Sign out of this device</Button>
             )}
           </motion.div>
@@ -216,7 +237,7 @@ export default function ImportPage() {
             <p className="max-w-xl text-sm leading-relaxed text-muted">When you continue, the messages and sender names are sent to Sarvam to be read. Card, OTP, PIN and password patterns are hidden first, but check that the chat holds nothing you would not share.</p>
             <div className="flex flex-wrap gap-3">
               <Button disabled={!me || connected !== true} onClick={() => run(stage)}>Send to Sarvam and read</Button>
-              <Button variant="ghost" onClick={() => setStage({ name: "choose" })}>Choose another file</Button>
+              <Button variant="ghost" onClick={() => setStage({ name: "choose" })}>{guest ? "Back" : "Choose another file"}</Button>
             </div>
           </motion.div>
         )}
@@ -224,7 +245,7 @@ export default function ImportPage() {
         {stage.name === "working" && (
           <motion.div key="working" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="rounded-2xl bg-navy p-6 text-ivory" role="status">
             <p className="font-serif text-2xl">{progress?.step === "checking-replies" ? "Checking what was answered later" : "Reading your family chat"}</p>
-            <p className="mt-1 text-sm text-ivory/70">{progress ? `Part ${progress.done + 1} of ${progress.total}` : "Sending to Sarvam"}</p>
+            <p className="mt-1 text-sm text-ivory/70">{progress ? `Part ${Math.min(progress.done + 1, progress.total)} of ${progress.total}` : "Sending to Sarvam"}</p>
             <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-ivory/15">
               <motion.div className="h-full bg-amber" initial={{ width: 0 }} animate={{ width: `${progress ? (progress.done / progress.total) * 100 : 0}%` }} />
             </div>

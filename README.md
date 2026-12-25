@@ -2,7 +2,7 @@
 
 **Maa ki baat, chat mein khoye nahi.** No parent's message gets buried.
 
-Parents ask for help by voice in Hindi or English. Children import a WhatsApp chat export, and Setu finds unanswered questions, promises and dates, shows the original message for each, and keeps them in a family inbox.
+Parents ask for help by voice in Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia or English. Children import a WhatsApp chat export, and Setu finds unanswered questions, promises and dates, shows the original message for each, and keeps them in a family inbox.
 
 ## Run it
 
@@ -75,4 +75,4 @@ The repository includes `render.yaml`. In Render choose New, Blueprint, pick thi
 - `FAMILY_PASSCODE`, at least 8 characters
 - `DATABASE_URL`, a Supabase "Session pooler" connection string. Without it, saved data is lost on every restart.
 
-A deployed site asks for the family passcode and refuses to start without one. One deployment serves one family: everyone with the passcode sees the same data. Put only sample data on a site that others will try.
+A deployed site asks for the family passcode and refuses to start without one. With `PUBLIC_DEMO=on`, visitors can also try it without the passcode: they get an invented family from a separate read-only store, can read the sample chat and ask the voice assistant, and cannot save, delete or upload. Demo use has its own daily limit. One deployment serves one family: everyone with the passcode sees the same data. Put only sample data on a site that others will try.

@@ -3,11 +3,13 @@ import { useState } from "react";
 import { Mark } from "@/components/shell";
 import { Button, ErrorNote } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useSession } from "@/lib/session";
 
 export default function Login() {
   const [passcode, setPasscode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const demo = useSession()?.demo;
 
   async function signIn(e: React.FormEvent) {
     e.preventDefault();
@@ -34,6 +36,7 @@ export default function Login() {
         <input id="passcode" type="password" required autoFocus autoComplete="current-password" value={passcode} onChange={(e) => setPasscode(e.target.value)} className="mt-1.5 min-h-12 w-full rounded-lg border border-line bg-white px-3 text-lg" />
         {error && <div className="mt-3"><ErrorNote message={error} /></div>}
         <Button type="submit" disabled={busy || !passcode} className="mt-4 min-h-12 w-full">{busy ? "Checking…" : "Sign in"}</Button>
+        {demo && <a href="/" className="mt-4 block text-center text-sm font-medium underline">Try the demo without a passcode</a>}
       </form>
     </main>
   );

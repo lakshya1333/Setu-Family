@@ -1,6 +1,8 @@
+import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { createApp } from "./app.js";
 import { root } from "./env.js";
+import { sampleStore } from "./sample.js";
 import { sarvamClient } from "./sarvam.js";
 import { fileStore, postgresStore } from "./store.js";
 import { sarvamVoice } from "./voice.js";
@@ -20,7 +22,16 @@ if ((deployed || FAMILY_PASSCODE) && (FAMILY_PASSCODE?.length ?? 0) < 8) {
   process.exit(1);
 }
 
-const access = { passcode: FAMILY_PASSCODE, origin, dailyLimit: Number(SARVAM_DAILY_LIMIT) || undefined };
+const access = {
+  passcode: FAMILY_PASSCODE,
+  origin,
+  dailyLimit: Number(SARVAM_DAILY_LIMIT) || undefined,
+  // PUBLIC_DEMO=on lets visitors try the sample family without the passcode.
+  guest:
+    FAMILY_PASSCODE && process.env.PUBLIC_DEMO === "on"
+      ? { app: createApp(sampleStore(), complete, voice, { origin }), chat: await readFile(path.join(root, "samples", "sharma-family.txt"), "utf8"), dailyLimit: Number(process.env.DEMO_DAILY_LIMIT) || undefined }
+      : undefined,
+};
 createApp(store, complete, voice, access).listen(+API_PORT, "127.0.0.1", () => {
   console.log(`API on http://localhost:${API_PORT} | sign-in: ${FAMILY_PASSCODE ? "on" : "off"} | Sarvam: ${complete ? "connected" : "no key"} | storage: ${store.kind}`);
 });

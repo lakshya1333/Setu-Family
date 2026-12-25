@@ -20,7 +20,8 @@ export async function answerFromGuides(question: string, language: Language, gui
   let room = 24_000;
   const list = [...guides].reverse().filter((g) => (room -= g.title.length + g.body.length) > 0);
   const user = `Write the answer in ${LANGUAGES[language].write}.\n\nQUESTION: ${question}\n\n` + list.map((g) => `GUIDE id=${g.id}\n${g.title}\n${g.body}`).join("\n\n");
-  const reply = Reply.safeParse(await complete(PROMPT, user));
+  const raw = await complete(PROMPT, user);
+  const reply = Reply.safeParse(Array.isArray(raw) ? raw[0] : raw); // sometimes sent as a list of one
   if (!reply.success || !reply.data.found || !reply.data.answer.trim()) return { found: false };
   const guide = list.find((g) => g.id === reply.data.guideId);
   // An answer that cannot name its guide is treated as a guess and not shown.
