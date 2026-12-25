@@ -5,13 +5,22 @@ import { sarvamClient } from "./sarvam.js";
 import { fileStore, postgresStore } from "./store.js";
 import { sarvamVoice } from "./voice.js";
 
-const { SARVAM_API_KEY, SARVAM_BASE_URL, DATABASE_URL, PORT = "4000" } = process.env;
+const { SARVAM_API_KEY, SARVAM_BASE_URL, DATABASE_URL, FAMILY_PASSCODE, SARVAM_DAILY_LIMIT, API_PORT = "4000" } = process.env;
 
 const store = DATABASE_URL ? await postgresStore(DATABASE_URL) : fileStore(path.join(root, "data", "items.json"));
 const complete = SARVAM_API_KEY ? sarvamClient(SARVAM_API_KEY, SARVAM_BASE_URL || undefined) : null;
 
 const voice = SARVAM_API_KEY ? sarvamVoice(SARVAM_API_KEY, process.env.SARVAM_SPEECH_URL || undefined) : null;
 
-createApp(store, complete, voice).listen(+PORT, "127.0.0.1", () => {
-  console.log(`API on http://localhost:${PORT} | Sarvam: ${complete ? "connected" : "no key"} | storage: ${store.kind}`);
+// Render sets RENDER_EXTERNAL_URL itself; other hosts need APP_ORIGIN.
+const origin = (process.env.APP_ORIGIN || process.env.RENDER_EXTERNAL_URL)?.replace(/\/+$/, "");
+const deployed = process.argv.includes("--deployed") || !!origin;
+if ((deployed || FAMILY_PASSCODE) && (FAMILY_PASSCODE?.length ?? 0) < 8) {
+  console.error("Set FAMILY_PASSCODE to at least 8 characters. Setu will not run on a public address without it.");
+  process.exit(1);
+}
+
+const access = { passcode: FAMILY_PASSCODE, origin, dailyLimit: Number(SARVAM_DAILY_LIMIT) || undefined };
+createApp(store, complete, voice, access).listen(+API_PORT, "127.0.0.1", () => {
+  console.log(`API on http://localhost:${API_PORT} | sign-in: ${FAMILY_PASSCODE ? "on" : "off"} | Sarvam: ${complete ? "connected" : "no key"} | storage: ${store.kind}`);
 });

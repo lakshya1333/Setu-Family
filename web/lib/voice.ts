@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { api } from "./api";
+import { api, needsSignIn } from "./api";
 import type { Language } from "./strings";
 
 const BARS = 24;
@@ -53,6 +53,7 @@ export function useRecorder(onDone: (audio: Blob) => void) {
 
 export async function transcribe(audio: Blob, language: Language) {
   const res = await fetch(`/api/transcribe?language=${language}`, { method: "POST", headers: { "Content-Type": audio.type || "audio/webm" }, body: audio });
+  needsSignIn(res, "/transcribe");
   const data = await res.json().catch(() => null);
   if (!res.ok) throw new Error(data?.error ?? "The recording could not be sent.");
   return data.text as string;

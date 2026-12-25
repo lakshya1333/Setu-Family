@@ -60,3 +60,19 @@ The microphone works on `localhost` or over HTTPS, so testing on a phone needs a
 - `web/` Next.js, TypeScript, Tailwind CSS, Motion, Lucide
 - `server/` Express, TypeScript; PostgreSQL or a local file
 - `npm test` runs the parser, redaction, evidence and API tests
+
+## Accuracy
+
+`npm run accuracy` sends 37 invented, hand-labelled Hinglish and Hindi messages through Sarvam and writes what was found, missed and wrongly listed to `server/eval/result.md`. The prompt was tuned against those, so `npm run accuracy:fresh` scores a second set that was not used for tuning (`server/eval/result-fresh.md`).
+
+On 25 December 2026 the second set scored: 19 of 20 things to remember found, 19 of 20 listed items worth listing. It is a small, invented set written by the same authors as the prompt, not a measure of real family chats.
+
+## Deploy (Render)
+
+The repository includes `render.yaml`. In Render choose New, Blueprint, pick this repository and fill in:
+
+- `SARVAM_API_KEY`
+- `FAMILY_PASSCODE`, at least 8 characters
+- `DATABASE_URL`, a Supabase "Session pooler" connection string. Without it, saved data is lost on every restart.
+
+A deployed site asks for the family passcode and refuses to start without one. One deployment serves one family: everyone with the passcode sees the same data. Put only sample data on a site that others will try.

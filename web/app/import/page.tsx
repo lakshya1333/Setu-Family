@@ -43,10 +43,12 @@ export default function ImportPage() {
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [note, setNote] = useState("");
+  const [canSignOut, setCanSignOut] = useState(false);
   const abort = useRef<AbortController | null>(null);
 
   useEffect(() => {
     api<{ sarvam: boolean }>("/health").then((h) => setConnected(h.sarvam)).catch((e) => setError(e.message));
+    api<{ required: boolean }>("/session").then((s) => setCanSignOut(s.required)).catch(() => {});
     return () => abort.current?.abort();
   }, []);
 
@@ -187,6 +189,9 @@ export default function ImportPage() {
               )}
             </div>
             {note && <p role="status" className="mt-3 text-sm">{note}</p>}
+            {canSignOut && (
+              <Button variant="ghost" size="sm" className="mt-3 -ml-3" onClick={() => api("/session", "DELETE").then(() => window.location.assign("/login")).catch((e) => setError(e.message))}>Sign out of this device</Button>
+            )}
           </motion.div>
         )}
 

@@ -2,6 +2,7 @@ import express, { type ErrorRequestHandler } from "express";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { answerFromGuides } from "./assistant.js";
+import { addSignIn, type Access } from "./auth.js";
 import { extract } from "./extract.js";
 import { LANGUAGE_CODES } from "./languages.js";
 import { redact } from "./redact.js";
@@ -35,14 +36,15 @@ const NO_KEY = "Sarvam is not connected. Add SARVAM_API_KEY to the .env file and
 const Lang = z.enum(LANGUAGE_CODES);
 const Words = (max: number) => z.string().trim().min(1).max(max);
 
-export function createApp(store: Store, complete: Complete | null, voice: Voice | null = null) {
+export function createApp(store: Store, complete: Complete | null, voice: Voice | null = null, access: Access = {}) {
   const app = express();
-  // Only the local web app may call this API. Without sign-in, never expose it to the internet.
+  // Only the web app may call this API: on this computer, or at the deployed address.
   app.use((req, res, next) => {
     const origin = req.headers.origin;
-    if (origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return void res.status(403).json({ error: "Origin not allowed." });
+    if (origin && origin !== access.origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return void res.status(403).json({ error: "Origin not allowed." });
     next();
   });
+  addSignIn(app, access);
   app.use(express.json({ limit: "3mb" }));
 
   app.get("/api/health", (_req, res) => void res.json({ sarvam: !!complete, storage: store.kind }));

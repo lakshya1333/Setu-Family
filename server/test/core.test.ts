@@ -135,3 +135,34 @@ test("a pledge is a promise, and does not count as an answer", async () => {
   );
   assert.deepEqual(items.map((i) => [i.type, i.person, i.status]), [["request", "Maa", "open"], ["promise", "Rohan", "open"]]);
 });
+
+test("recognises ways of saying 'I will'", async () => {
+  const { isPledge } = await import("../src/extract.js");
+  for (const s of ["order kar dunga", "main cake order karungi", "appointment le leta hu", "मैं संडे को आऊंगी", "कर दूंगा"]) assert.ok(isPledge(s), s);
+  for (const s of ["bill kab bharna hai", "photos bhej do na", "doctor ko dikhao"]) assert.ok(!isPledge(s), s);
+});
+
+test("asks Sarvam again when a reply is broken JSON, then gives up", async (t) => {
+  const { sarvamClient } = await import("../src/sarvam.js");
+  let calls = 0;
+  let good = 3;
+  t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify({ choices: [{ message: { content: ++calls >= good ? '{"items":[]}' : '{"items":[{"quote":"a "b" c"}]}' } }] })));
+  assert.deepEqual(await sarvamClient("k")("s", "u"), { items: [] });
+  assert.equal(calls, 3);
+  [calls, good] = [0, 99];
+  await assert.rejects(sarvamClient("k")("s", "u"), /incomplete/);
+  assert.equal(calls, 3);
+});
+
+test("reads a bare or fenced list, as Sarvam sometimes sends one", async () => {
+  const { parseJson } = await import("../src/sarvam.js");
+  const messages = parseChat(sample).messages;
+  const bill = messages.find((m) => m.text.startsWith("Bijli"))!;
+  const item = { type: "date", messageId: bill.id, quote: bill.text, summary: "s", suggestedAction: "a", person: "Papa", dueDate: null, confidence: 1 };
+  for (const reply of [JSON.stringify([item, item]), "```json\n" + JSON.stringify([item], null, 2) + "\n```", JSON.stringify({ items: [item] }), JSON.stringify(item)]) {
+    const { items } = await extract(messages, async (system) => (system.startsWith("You check") ? [] : parseJson(reply)));
+    assert.equal(items.length, 1, reply);
+  }
+  assert.deepEqual(parseJson('Here you go: {"answers":[]}'), { answers: [] });
+  assert.deepEqual(parseJson("[]"), []);
+});

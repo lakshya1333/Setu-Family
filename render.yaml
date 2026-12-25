@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: setu-family
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: FAMILY_PASSCODE
+        sync: false
+      - key: DATABASE_URL
+        sync: false

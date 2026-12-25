@@ -1,6 +1,9 @@
 {
   "name": "setu-family",
   "private": true,
+  "engines": {
+    "node": ">=22"
+  },
   "workspaces": [
     "server",
     "web"
@@ -8,8 +11,11 @@
   "scripts": {
     "dev": "concurrently -k -n api,web \"npm run dev -w server\" \"npm run dev -w web\"",
     "build": "npm run build -w server && npm run build -w web",
+    "start": "concurrently -k -n api,web \"npm run start -w server\" \"npm run start -w web\"",
     "test": "npm test -w server",
-    "check:sarvam": "npm run check:sarvam -w server"
+    "check:sarvam": "npm run check:sarvam -w server",
+    "accuracy": "npm run accuracy -w server",
+    "accuracy:fresh": "npm run accuracy -w server -- fresh"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"

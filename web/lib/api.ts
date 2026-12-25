@@ -2,6 +2,11 @@ import type { Item } from "./types";
 
 const OFFLINE = "Cannot reach the Setu server. Check that `npm run dev` is still running, then retry.";
 
+/** A signed-out reply sends the browser to the sign-in page, then back. */
+export function needsSignIn(res: Response, path: string) {
+  if (res.status === 401 && path !== "/session") window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+}
+
 export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   let res: Response;
   try {
@@ -9,6 +14,7 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
   } catch {
     throw new Error(OFFLINE);
   }
+  needsSignIn(res, path);
   if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? OFFLINE);
   return res.status === 204 ? (undefined as T) : res.json();
 }
@@ -21,6 +27,7 @@ export type ExtractEvent =
 /** Reads the server's line-by-line progress stream. */
 export async function extractChat(text: string, signal: AbortSignal, onEvent: (e: ExtractEvent) => void) {
   const res = await fetch("/api/imports/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }), signal });
+  needsSignIn(res, "/imports/extract");
   if (!res.ok || !res.body) throw new Error((await res.json().catch(() => null))?.error ?? OFFLINE);
   const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
   let buffer = "";

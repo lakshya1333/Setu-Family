@@ -15,9 +15,13 @@ function explain(status: number, body: string) {
   return `Sarvam returned an error (${status}). ${body.slice(0, 200)}`;
 }
 
+/** Reads the JSON in a reply, which may be an object or a bare list, with or without code fences around it. */
 export function parseJson(content: string): unknown {
-  const start = content.indexOf("{");
-  const end = content.lastIndexOf("}");
+  const brace = content.indexOf("{");
+  const bracket = content.indexOf("[");
+  const list = bracket >= 0 && (brace < 0 || bracket < brace);
+  const start = list ? bracket : brace;
+  const end = content.lastIndexOf(list ? "]" : "}");
   if (start < 0 || end < start) throw new SarvamError("Sarvam did not return a readable result. Retry the import.", 502);
   try {
     return JSON.parse(content.slice(start, end + 1));
@@ -26,8 +30,10 @@ export function parseJson(content: string): unknown {
   }
 }
 
-export function sarvamClient(apiKey: string, baseUrl = "https://api.sarvam.ai/v2", model = "sarvam-105b-conversations"): Complete {
+/** `onUnreadable` is for test scripts with invented data. The app never logs replies: they quote family messages. */
+export function sarvamClient(apiKey: string, baseUrl = "https://api.sarvam.ai/v2", model = "sarvam-105b-conversations", onUnreadable?: (reply: string, sent: string) => void): Complete {
   return async (system, user) => {
+    let unreadable = 0;
     for (let attempt = 0; ; attempt++) {
       let res: Response;
       try {
@@ -36,7 +42,8 @@ export function sarvamClient(apiKey: string, baseUrl = "https://api.sarvam.ai/v2
           headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
           body: JSON.stringify({
             model,
-            temperature: 0.1,
+            // A little more variety after a broken reply, so the retry is not the same text again.
+            temperature: 0.1 + 0.2 * unreadable,
             max_tokens: 4096,
             messages: [
               { role: "system", content: system },
@@ -53,9 +60,16 @@ export function sarvamClient(apiKey: string, baseUrl = "https://api.sarvam.ai/v2
         const data = (await res.json()) as { choices?: { message?: { content?: string }; finish_reason?: string }[] };
         const choice = data.choices?.[0];
         if (choice?.finish_reason === "length") throw new SarvamError("Sarvam ran out of room on this part of the chat. Import a shorter date range.", 502);
-        return parseJson(choice?.message?.content ?? "");
+        try {
+          return parseJson(choice?.message?.content ?? "");
+        } catch (e) {
+          onUnreadable?.(choice?.message?.content ?? "", user);
+          if (++unreadable > 2) throw e;
+          attempt--; // network and rate-limit retries are counted separately
+          continue;
+        }
       }
-      if (!RETRY.has(res.status) || attempt >= 2) throw new SarvamError(explain(res.status, await res.text()), res.status);
+      if (!RETRY.has(res.status) || attempt >= (res.status === 429 ? 5 : 2)) throw new SarvamError(explain(res.status, await res.text()), res.status);
       await new Promise((r) => setTimeout(r, 2000 * (attempt + 1)));
     }
   };

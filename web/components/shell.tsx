@@ -23,7 +23,7 @@ export function Mark({ className }: { className?: string }) {
 
 export function Shell({ children }: { children: React.ReactNode }) {
   const path = usePathname();
-  if (path === "/parent") return <>{children}</>; // parents get their own simpler screen
+  if (path === "/parent" || path === "/login") return <>{children}</>; // no menu: parents get their own simpler screen
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col bg-navy p-5 text-ivory md:flex">
