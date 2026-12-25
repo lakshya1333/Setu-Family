@@ -1,5 +1,5 @@
 "use client";
-import { Camera, Loader2, Mic, Send, Square, Volume2 } from "lucide-react";
+import { Camera, Loader2, Mic, Send, ShieldAlert, Square, Volume2 } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -13,13 +13,17 @@ import { readPaper, type Paper } from "@/lib/paper";
 import { useSession } from "@/lib/session";
 import { transcribe, useRecorder, useSpeaker } from "@/lib/voice";
 
-type Answer = { found: false } | { found: true; answer: string; guide: { title: string } };
+type Answer = ({ found: false } | { found: true; answer: string; guide: { title: string } }) & { warning?: boolean };
 type Ask =
   | { step: "idle" | "hearing" }
   | { step: "thinking"; question: string }
   | { step: "answer"; question: string; answer: Answer; sent: boolean };
 
 const big = "flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl px-5 text-lg font-semibold disabled:opacity-50";
+
+const Warning = ({ text }: { text: string }) => (
+  <p role="alert" className="flex gap-3 rounded-3xl border-2 border-clay bg-clay/10 p-5 text-xl font-semibold"><ShieldAlert className="shrink-0 text-clay" size={28} />{text}</p>
+);
 
 export default function ParentPage() {
   const [language, setLanguage] = useState<Language>("hi-IN");
@@ -48,7 +52,7 @@ export default function ParentPage() {
     try {
       const answer = await api<Answer>("/ask", "POST", { question, language });
       setAsk({ step: "answer", question, answer, sent: false });
-      say(answer.found ? answer.answer : STRINGS[language].unknown);
+      say([answer.warning && STRINGS[language].warning, answer.found ? answer.answer : STRINGS[language].unknown].filter(Boolean).join(" "));
     } catch (e) {
       setAsk({ step: "idle" });
       setTyped(question);
@@ -97,7 +101,7 @@ export default function ParentPage() {
     try {
       const read = await readPaper(file, language);
       setPaper(read);
-      say([read.summary, read.amount && `${t.amount}: ${read.amount}`, read.due && `${t.due}: ${read.due}`].filter(Boolean).join(". "));
+      say([read.warning && t.warning, read.summary, read.amount && `${t.amount}: ${read.amount}`, read.due && `${t.due}: ${read.due}`].filter(Boolean).join(". "));
     } catch (e) {
       setPaper(null);
       fail(e);
@@ -147,6 +151,7 @@ export default function ParentPage() {
       {tab === "ask" && ask.step === "answer" && (
         <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-5 pt-7">
           <p className="text-base text-muted">{t.youAsked}<span className="mt-1 block text-xl text-navy">“{ask.question}”</span></p>
+          {ask.answer.warning && <Warning text={t.warning} />}
           <div className="rounded-3xl bg-cream p-5">
             {ask.answer.found ? (
               <>
@@ -178,12 +183,13 @@ export default function ParentPage() {
             <div role="status" className="flex flex-col items-center gap-5 pt-14 text-center text-2xl"><Loader2 size={56} className="animate-spin text-clay" />{t.reading}</div>
           ) : (
             <>
+              {paper.warning && <Warning text={t.warning} />}
               <div className="rounded-3xl bg-cream p-5">
                 <p className="text-[22px] leading-relaxed">{paper.summary}</p>
                 {paper.amount && <p className="mt-4 text-base text-muted">{t.amount}<span className="block text-3xl font-semibold text-navy">{paper.amount}</span></p>}
                 {paper.due && <p className="mt-3 text-base text-muted">{t.due}<span className="block text-3xl font-semibold text-navy">{paper.due}</span></p>}
               </div>
-              <button type="button" className={cn(big, "bg-clay text-ivory")} onClick={() => (speaker.state === "playing" ? speaker.stop() : say([paper.summary, paper.amount, paper.due].filter(Boolean).join(". ")))}>
+              <button type="button" className={cn(big, "bg-clay text-ivory")} onClick={() => (speaker.state === "playing" ? speaker.stop() : say([paper.warning && t.warning, paper.summary, paper.amount, paper.due].filter(Boolean).join(". ")))}>
                 {speaker.state === "playing" ? <Square fill="currentColor" size={18} /> : <Volume2 />}{speaker.state === "playing" ? t.stop : t.play}
               </button>
               <button type="button" className={cn(big, "bg-navy text-ivory")} onClick={() => { speaker.stop(); setPaper(null); }}><Mic />{t.again}</button>

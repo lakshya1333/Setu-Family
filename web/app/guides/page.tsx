@@ -3,6 +3,7 @@ import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Button, ErrorNote, PageTitle } from "@/components/ui";
 import { api } from "@/lib/api";
+import { DictateButton, SuggestButton } from "@/components/reply-draft";
 import { SAMPLE_GUIDES } from "@/lib/sample-guides";
 import { useFamily } from "@/lib/use-family";
 import { useSession } from "@/lib/session";
@@ -51,6 +52,10 @@ export default function GuidesPage() {
                 <label className="mt-2 flex items-center gap-2 text-sm"><input type="checkbox" className="size-4 accent-navy" checked={!inParentLanguage[r.id]} onChange={(e) => setInParentLanguage({ ...inParentLanguage, [r.id]: !e.target.checked })} />I am writing in English. Translate it for them.</label>
               )}
               <textarea id={r.id} required rows={4} maxLength={3000} placeholder="Write the steps, one per line" value={replies[r.id] ?? ""} onChange={(e) => setReplies({ ...replies, [r.id]: e.target.value })} className={`${field} mt-3`} />
+              <div className="mt-2 flex flex-wrap gap-2">
+                <DictateButton onText={(text) => setReplies((all) => ({ ...all, [r.id]: [all[r.id], text].filter(Boolean).join(" ") }))} />
+                <SuggestButton message={r.question} onText={(text) => setReplies((all) => ({ ...all, [r.id]: text }))} />
+              </div>
               <Button type="submit" className="mt-2" disabled={busy}>Send answer and save as guide</Button>
             </form>
           ))}
@@ -62,6 +67,7 @@ export default function GuidesPage() {
         <h2 className="font-serif text-2xl">Add a guide</h2>
         <input required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} aria-label="Title" placeholder="Title, for example: Starting the washing machine" className={field} />
         <textarea required rows={5} maxLength={3000} value={body} onChange={(e) => setBody(e.target.value)} aria-label="Steps" placeholder={"Steps, one per line"} className={field} />
+        <DictateButton onText={(text) => setBody((b) => [b, text].filter(Boolean).join("\n"))} />{" "}
         <Button type="submit" disabled={busy}>Save guide</Button>
       </form>
       )}

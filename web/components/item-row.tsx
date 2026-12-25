@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { day, stamp, today, trust } from "@/lib/format";
 import type { Item } from "@/lib/types";
+import { ReplyDraft } from "./reply-draft";
 import { Thread } from "./thread";
 import { Button, cn } from "./ui";
 
@@ -51,6 +52,8 @@ export function ItemRow({ item, onPatch }: { item: Item; onPatch: (id: string, p
           Show in chat<ChevronDown size={15} className={cn("transition-transform", open && "rotate-180")} />
         </Button>
       </div>
+
+      {active && !item.mine && (item.type === "question" || item.type === "request") && <ReplyDraft message={item.quote} />}
 
       {moving && active && (
         <label className="mt-3 flex flex-wrap items-center gap-3 text-sm">

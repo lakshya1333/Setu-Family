@@ -5,6 +5,7 @@ import { answerFromGuides } from "./assistant.js";
 import { addSignIn, type Access } from "./auth.js";
 import { extract } from "./extract.js";
 import type { Documents } from "./documents.js";
+import type { Extras } from "./extras.js";
 import { explainPaper } from "./explain.js";
 import { LANGUAGE_CODES, type Language } from "./languages.js";
 import { redact } from "./redact.js";
@@ -38,7 +39,7 @@ const NO_KEY = "Sarvam is not connected. Add SARVAM_API_KEY to the .env file and
 const Lang = z.enum(LANGUAGE_CODES);
 const Words = (max: number) => z.string().trim().min(1).max(max);
 
-export function createApp(store: Store, complete: Complete | null, voice: Voice | null = null, access: Access = {}, documents: Documents | null = null) {
+export function createApp(store: Store, complete: Complete | null, voice: Voice | null = null, access: Access = {}, documents: Documents | null = null, extras: Extras | null = null) {
   const app = express();
   // Only the web app may call this API: on this computer, or at the deployed address.
   app.use((req, res, next) => {
@@ -180,13 +181,31 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
     if (!paper.trim()) return void res.status(422).json({ error: "No words could be read. Take the photo again in better light." });
     const explained = await explainPaper(paper, language, complete);
     if (!explained) return void res.status(502).json({ error: "The paper could not be explained. Try again." });
-    res.json(explained);
+    res.json({ ...explained, warning: (await extras?.risky(paper)) ?? false });
   });
 
   app.post("/api/ask", async (req, res) => {
     const { question, language } = z.object({ question: Words(500), language: Lang }).parse(req.body);
     if (!complete) return void res.status(503).json({ error: NO_KEY });
-    res.json(await answerFromGuides(redact(question).text, language, await store.docs<Guide>("guide"), complete));
+    const clean = redact(question).text;
+    const [answer, warning] = await Promise.all([answerFromGuides(clean, language, await store.docs<Guide>("guide"), complete), extras?.risky(clean) ?? false]);
+    res.json({ ...answer, warning });
+  });
+
+  // The child speaks instead of typing. The words are cleaned up by Sarvam and only returned, not stored.
+  app.post("/api/dictate", express.raw({ type: "audio/*", limit: "5mb" }), async (req, res) => {
+    if (!extras) return void res.status(503).json({ error: NO_KEY });
+    if (!Buffer.isBuffer(req.body) || !req.body.length) return void res.status(400).json({ error: "The recording was empty. Try again." });
+    const text = await extras.dictate(req.body, req.headers["content-type"]!);
+    if (!text) return void res.status(422).json({ error: "No words were heard. Try again." });
+    res.json({ text: redact(text).text });
+  });
+
+  // A suggested reply for the child to edit. Nothing is sent to anyone.
+  app.post("/api/suggest", async (req, res) => {
+    const { message } = z.object({ message: Words(500) }).parse(req.body);
+    if (!extras) return void res.status(503).json({ error: NO_KEY });
+    res.json({ draft: await extras.draft(redact(message).text) });
   });
 
   app.post("/api/speak", async (req, res) => {

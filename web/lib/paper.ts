@@ -1,7 +1,7 @@
 import { needsSignIn } from "./api";
 import type { Language } from "./strings";
 
-export type Paper = { summary: string; amount: string; due: string };
+export type Paper = { summary: string; amount: string; due: string; warning?: boolean };
 
 /** Phone photos are large; a smaller JPEG reads just as well and uploads much faster. */
 async function shrink(file: File) {

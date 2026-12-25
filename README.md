@@ -41,6 +41,12 @@ Read a paper: the parent photographs a bill or letter. Sarvam Vision reads it an
 
 Translation: Sarvam Translate (`mayura:v1`) shows the child the parent's question in English and turns an English reply into the parent's language.
 
+Scam warning: Sarvam Prism (`/v2/systemone`) checks each parent question and photographed paper. When it judges a likely fraud, the parent is told not to share an OTP or send money. No warning does not mean something is safe.
+
+Spoken replies: the child can speak a reply or a guide with Sarvam Dictate (`/v2/dictate`).
+
+Reply drafts: an open-weight model (Gemma) on Sarvam Token Factory suggests a reply to a parent's message. The child edits and copies it. Setu sends nothing.
+
 A child's reply to a question is saved as a guide, so the next ask is answered at once.
 
 ## Try the voice loop
