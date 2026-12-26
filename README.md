@@ -47,6 +47,8 @@ Spoken replies: the child can speak a reply or a guide with Sarvam Dictate (`/v2
 
 Reply drafts: an open-weight model (Gemma) on Sarvam Token Factory suggests a reply to a parent's message. The child edits and copies it. Setu sends nothing.
 
+Before you call: one screen per person with their unanswered questions, your promises and upcoming dates, built only from saved items. Bulbul can read it aloud. The call button opens the phone's dialler; the number stays in the browser.
+
 A child's reply to a question is saved as a guide, so the next ask is answered at once.
 
 ## Try the voice loop

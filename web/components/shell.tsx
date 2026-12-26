@@ -1,5 +1,5 @@
 "use client";
-import { BookOpen, Handshake, Inbox, Mic, Upload } from "lucide-react";
+import { BookOpen, Handshake, Inbox, Mic, Phone, Upload } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/lib/session";
@@ -8,6 +8,7 @@ import { cn } from "./ui";
 
 const links = [
   { href: "/", label: "Inbox", icon: Inbox },
+  { href: "/call", label: "Call", icon: Phone },
   { href: "/promises", label: "Promises", icon: Handshake },
   { href: "/guides", label: "Guides", icon: BookOpen },
   { href: "/import", label: "Import", icon: Upload },
@@ -45,7 +46,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-2 bg-navy px-5 py-3.5 font-serif text-xl text-ivory md:hidden"><Mark className="w-7 text-amber" />SetuFamily<Link href="/parent" className="ml-auto flex min-h-9 items-center gap-2 rounded-lg border border-ivory/25 px-3 font-sans text-sm"><Mic size={15} className="text-amber" />Parent</Link></div>
         <main className="mx-auto max-w-3xl px-4 pt-7 pb-28 sm:px-8 md:pt-12 md:pb-16">{guest && <DemoNote />}{children}</main>
       </div>
-      <nav className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-line bg-ivory pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-line bg-ivory pb-[env(safe-area-inset-bottom)] md:hidden">
         {links.map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={cn("flex min-h-16 flex-col items-center justify-center gap-1 text-xs", path === href ? "font-semibold text-clay" : "text-muted")}>
             <Icon size={20} />{label}
