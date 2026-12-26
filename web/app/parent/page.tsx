@@ -1,6 +1,6 @@
 "use client";
 import { Camera, Loader2, Mic, Send, ShieldAlert, Square, Volume2 } from "lucide-react";
-import { motion } from "motion/react";
+import { motion, MotionConfig } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DemoNote } from "@/components/demo-note";
@@ -22,8 +22,24 @@ type Ask =
 
 const big = "flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl px-5 text-lg font-semibold disabled:opacity-50";
 
+/** Impossible to miss: the screen turns red once and a shield drops in. It fades, and never flashes repeatedly. */
 const Warning = ({ text }: { text: string }) => (
-  <p role="alert" className="flex gap-3 rounded-3xl border-2 border-clay bg-clay/10 p-5 text-xl font-semibold"><ShieldAlert className="shrink-0 text-clay" size={28} />{text}</p>
+  <>
+    <motion.div aria-hidden initial={{ opacity: 0.85 }} animate={{ opacity: 0 }} transition={{ duration: 1.6, ease: "easeIn" }} className="pointer-events-none fixed inset-0 z-40 bg-[#8f1d14]" />
+    <motion.div role="alert" initial={{ scale: 0.85, y: -30 }} animate={{ scale: 1, y: 0 }} transition={{ type: "spring", stiffness: 260, damping: 14 }} className="flex flex-col items-center gap-3 rounded-3xl bg-[#8f1d14] p-6 text-center text-2xl font-semibold text-white">
+      <motion.span initial={{ y: -90, rotate: -25 }} animate={{ y: 0, rotate: 0 }} transition={{ type: "spring", stiffness: 200, damping: 10, delay: 0.15 }}><ShieldAlert size={72} /></motion.span>
+      {text}
+    </motion.div>
+  </>
+);
+
+/** Rings that move out from a circle while someone is speaking: the parent, or Setu. */
+const Rings = ({ strength = 0 }: { strength?: number }) => (
+  <>
+    {[0, 1, 2].map((i) => (
+      <motion.span key={i} aria-hidden className="pointer-events-none absolute inset-0 rounded-full border-2 border-amber" initial={{ scale: 1, opacity: 0.8 }} animate={{ scale: 1.45 + strength * 0.5, opacity: 0 }} transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.6, ease: "easeOut" }} />
+    ))}
+  </>
 );
 
 export default function ParentPage() {
@@ -112,6 +128,7 @@ export default function ParentPage() {
   const busy = ask.step === "hearing" || ask.step === "thinking";
 
   return (
+    <MotionConfig reducedMotion="user">
     <main lang={language === "od-IN" ? "or" : language.slice(0, 2)} className="mx-auto min-h-dvh max-w-md px-5 pt-5 pb-32 text-lg">
       <header className="flex items-center justify-between gap-3">
         <Link href="/" aria-label="Child dashboard" className="flex items-center gap-2 font-serif text-2xl"><Mark className="w-8 text-clay" />{t.greeting}</Link>
@@ -127,9 +144,12 @@ export default function ParentPage() {
       {tab === "ask" && ask.step !== "answer" && !paper && (
         <section className="flex flex-col items-center pt-10 text-center">
           {guest === false && !busy && <ParentVideos language={language} label={t.childVideo} />}
-          <motion.button type="button" onClick={mic} disabled={busy} aria-label={recorder.recording ? t.stop : t.tap} whileTap={{ scale: 0.95 }} animate={{ boxShadow: `0 0 0 ${recorder.recording ? 10 + (recorder.levels.at(-1) ?? 0) * 34 : 0}px rgba(233,182,107,0.4)` }} className={cn("grid size-48 place-items-center rounded-full text-ivory", recorder.recording ? "bg-clay" : "bg-navy")}>
-            {busy ? <Loader2 size={60} className="animate-spin" /> : recorder.recording ? <Square size={52} fill="currentColor" /> : <Mic size={72} />}
-          </motion.button>
+          <div className="relative">
+            {recorder.recording && <Rings strength={recorder.levels.at(-1)} />}
+            <motion.button type="button" onClick={mic} disabled={busy} aria-label={recorder.recording ? t.stop : t.tap} whileTap={{ scale: 0.95 }} animate={{ boxShadow: `0 0 0 ${recorder.recording ? 10 + (recorder.levels.at(-1) ?? 0) * 34 : 0}px rgba(233,182,107,0.4)` }} className={cn("relative grid size-48 place-items-center rounded-full text-ivory", recorder.recording ? "bg-clay" : "bg-navy")}>
+              {busy ? <Loader2 size={60} className="animate-spin" /> : recorder.recording ? <Square size={52} fill="currentColor" /> : <Mic size={72} />}
+            </motion.button>
+          </div>
           <div aria-hidden className="mt-8 flex h-10 items-center gap-1">
             {recorder.levels.map((l, i) => <span key={i} className={cn("w-1.5 rounded-full", recorder.recording ? "bg-clay" : "bg-line")} style={{ height: `${6 + l * 34}px` }} />)}
           </div>
@@ -154,6 +174,12 @@ export default function ParentPage() {
         <motion.section initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="space-y-5 pt-7">
           <p className="text-base text-muted">{t.youAsked}<span className="mt-1 block text-xl text-navy">“{ask.question}”</span></p>
           {ask.answer.warning && <Warning text={t.warning} />}
+          {speaker.state === "playing" && (
+            <div aria-hidden className="relative mx-auto my-8 size-24">
+              <Rings />
+              <motion.div animate={{ scale: [1, 1.12, 0.96, 1.08, 1] }} transition={{ duration: 1.4, repeat: Infinity }} className="grid size-24 place-items-center rounded-full bg-navy text-amber shadow-[0_0_45px_rgba(233,182,107,0.7)]"><Volume2 size={40} /></motion.div>
+            </div>
+          )}
           <div className="rounded-3xl bg-cream p-5">
             {ask.answer.found ? (
               <>
@@ -238,5 +264,6 @@ export default function ParentPage() {
         ))}
       </nav>
     </main>
+    </MotionConfig>
   );
 }

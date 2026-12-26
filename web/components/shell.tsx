@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/lib/session";
 import { DemoNote } from "./demo-note";
+import { Intro } from "./intro";
 import { cn } from "./ui";
 
 const links = [
@@ -30,6 +31,7 @@ export function Shell({ children }: { children: React.ReactNode }) {
   if (path === "/parent" || path === "/login") return <>{children}</>; // no menu: parents get their own simpler screen
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
+      {path === "/" && <Intro />}
       <aside className="sticky top-0 hidden h-dvh flex-col bg-navy p-5 text-ivory md:flex">
         <Link href="/" className="flex items-center gap-2.5 font-serif text-2xl"><Mark className="w-8 text-amber" />SetuFamily</Link>
         <nav className="mt-10 space-y-1">
