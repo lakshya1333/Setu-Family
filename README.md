@@ -2,89 +2,166 @@
 
 **Maa ki baat, chat mein khoye nahi.** No parent's message gets buried.
 
-Parents ask for help by voice in Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia or English. Children import a WhatsApp chat export, and Setu finds unanswered questions, promises and dates, shows the original message for each, and keeps them in a family inbox.
+**Live demo: https://setu-family.onrender.com** (no sign-in needed, made-up family)
 
-## Run it
+Setu (सेतु, "bridge") helps children keep up with their parents, and helps parents get help in their own language.
 
-You need Node.js 20 or newer.
+- A parent asks "dawai khatam ho gayi, kab mangwaoge?" in the family chat. It gets buried under forwards.
+- A parent wants to know how to connect the TV to WiFi, but the child is at work.
+- A parent gets a bill they cannot read, or a call asking for an OTP.
 
+| Family inbox | Parent screen | Before you call |
+| --- | --- | --- |
+| ![Inbox with two unanswered questions](docs/inbox.jpg) | ![Parent screen in Hindi with a large microphone](docs/parent.jpg) | ![List of things to talk about with Maa](docs/call.jpg) |
+
+## Try it in two minutes
+
+1. Open the [live demo](https://setu-family.onrender.com). The inbox holds hand-written examples marked **Sample**.
+2. On a question, press **Suggest a reply**, or **Speak it** and say your answer.
+3. Open **Parent screen**. Press the microphone and ask "TV mein WiFi kaise lagayein?"
+4. Type "Bank se call aaya, OTP bhejo bol rahe hain" to see the scam warning.
+5. Photograph a made-up bill with the camera button.
+6. Open **Call** to see what to talk about before ringing Maa.
+7. Open **Import** and read the sample family chat to watch a real extraction.
+
+The site runs on a free server, so the first visit after a quiet spell can take a minute to wake.
+
+## What it does
+
+### For the child
+
+- **Chat import.** Upload a WhatsApp chat export (`.txt` or `.zip`). Setu finds questions, requests, promises and dates, and checks whether each was answered later. You review the list before anything is saved.
+- **Family inbox.** Every item shows the original message, who sent it and when, with the surrounding chat one tap away. Mark it done, reschedule it or dismiss it.
+- **Promises.** What you said you would do, with dates.
+- **Before you call.** One screen per person: questions still waiting, your promises, dates to check. It can be read aloud, and the call button opens your dialler.
+- **Replies.** Get a suggested reply or speak your own, edit it, and copy it into your chat. Setu sends nothing.
+- **Family guides.** Write the steps for things at home once. The parent's assistant answers from them.
+
+### For the parent
+
+- **One big microphone.** Ask in your own language and hear the answer.
+- **11 languages.** Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia and English.
+- **Ask my child.** When no guide fits, the question goes to the child. It arrives with an English translation, and the reply comes back in the parent's language and is saved as a new guide.
+- **Read a paper.** Photograph a bill or letter and hear what it is, the amount and the last date.
+- **Scam warning.** A likely fraud is flagged in the parent's language: do not share an OTP or send money.
+
+## Sarvam products
+
+| Product | What it does here | Code |
+| --- | --- | --- |
+| **Sarvam 105B** (`sarvam-105b-conversations`) | Reads the chat, checks which questions were answered, answers parents from guides, explains papers | [extract.ts](server/src/extract.ts), [assistant.ts](server/src/assistant.ts), [explain.ts](server/src/explain.ts) |
+| **Saaras** (`saaras:v4`) | Turns the parent's speech into text | [voice.ts](server/src/voice.ts) |
+| **Bulbul** (`bulbul:v3`) | Speaks answers, papers and the call list | [voice.ts](server/src/voice.ts) |
+| **Sarvam Translate** (`mayura:v1`) | Translates the parent's question and the child's reply | [documents.ts](server/src/documents.ts) |
+| **Document AI** | Reads photographed bills and letters | [documents.ts](server/src/documents.ts) |
+| **Sarvam Prism** (`/v2/systemone`) | Judges whether a question or paper looks like a scam | [extras.ts](server/src/extras.ts) |
+| **Dictate** (`/v2/dictate`) | The child speaks a reply or a guide | [extras.ts](server/src/extras.ts) |
+| **Token Factory** (Gemma) | Drafts a reply for the child to edit | [extras.ts](server/src/extras.ts) |
+
+## How it stays honest
+
+- An item or "answered later" is kept only if its quoted words really are in the cited message. Sender and time come from the chat file, never from the model.
+- The assistant answers only from the family's guides. If none fits, it says it does not know.
+- On a paper, an amount or date is shown only if it appears in the words read from it.
+- A missing scam warning does not mean something is safe, and the app never says it is.
+- Setu does not connect to WhatsApp, watch chats or send messages. It cannot tell whether a call happened.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+  A[Browser: Next.js] -->|/api| B[Express server]
+  B --> C[Sarvam APIs]
+  B --> D[(PostgreSQL or local file)]
 ```
+
+The Sarvam key stays on the server. The browser never sees it.
+
+## Run it yourself
+
+You need [Node.js](https://nodejs.org) 22 or newer and a Sarvam API key from the [Sarvam dashboard](https://dashboard.sarvam.ai).
+
+**1. Get the code and install**
+
+```bash
+git clone https://github.com/lakshya1333/Setu-Family.git
+cd Setu-Family
 npm install
-copy .env.example .env      (macOS/Linux: cp .env.example .env)
 ```
 
-Open `.env` and paste your key after `SARVAM_API_KEY=`. Then:
+**2. Add your key**
+
+```bash
+cp .env.example .env        # Windows Command Prompt: copy .env.example .env
+```
+
+Open `.env` and paste your key after `SARVAM_API_KEY=`. The other settings can stay empty on your own computer.
+
+**3. Check the key and start**
+
+```bash
+npm run check:sarvam        # one real Sarvam run on the sample chat
+npm run dev                 # then open http://localhost:3000
+```
+
+**4. Try your own run**
+
+On **Import**, upload `samples/sharma-family.txt`, an invented family. On **Guides**, add the example guides, then open the parent screen.
+
+The microphone works on `localhost` or over HTTPS, so testing voice on a phone needs a deployed link.
+
+### Settings
+
+| Name | Needed | Purpose |
+| --- | --- | --- |
+| `SARVAM_API_KEY` | Yes | All Sarvam calls |
+| `FAMILY_PASSCODE` | When deployed | Sign-in, at least 8 characters |
+| `DATABASE_URL` | No | PostgreSQL (for Supabase use the "Session pooler" string). Empty means a local file |
+| `PUBLIC_DEMO` | No | `on` lets visitors try a made-up family without the passcode |
+| `SARVAM_DAILY_LIMIT` | No | Daily Sarvam allowance on a deployed site (default 300) |
+
+## Deploy on Render
+
+The repository includes `render.yaml`. In Render choose **New**, **Blueprint**, pick your copy of this repository and fill in `SARVAM_API_KEY`, `FAMILY_PASSCODE` and `DATABASE_URL`. Without a database, saved data is lost on every restart.
+
+## Privacy and safety
+
+- A chat is sent to Sarvam only after you press the button to send it. Items are saved only after you confirm them, and all data can be deleted.
+- Card numbers, Aadhaar numbers, OTPs, PINs and passwords are hidden from chat text before it is sent. This is pattern matching and can miss things.
+- Recordings and photos are sent to Sarvam to be read, and Setu does not store them. A photo cannot be masked before Sarvam reads it, so do not photograph cards or passwords.
+- Phone numbers typed on the Call screen stay in that browser.
+- One deployment serves one family: everyone with the passcode sees the same data.
+- Public demo visitors use a separate read-only store with invented data. They cannot save or delete, and have their own usage limits.
+
+## Tests and accuracy
+
+```bash
+npm test                  # parser, redaction, evidence, sign-in, demo and Sarvam client tests
+npm run accuracy          # 37 hand-labelled messages used while tuning
+npm run accuracy:fresh    # 33 messages not used for tuning
+```
+
+Results from 25 December 2026:
+
+| Set | Found | Listed items worth listing |
+| --- | --- | --- |
+| Used for tuning ([result.md](server/eval/result.md)) | 91% (21 of 23) | 88% (21 of 24) |
+| Not used for tuning ([result-fresh.md](server/eval/result-fresh.md)) | 95% (19 of 20) | 95% (19 of 20) |
+
+Both sets are small, invented Hinglish and Hindi, written by the same authors as the prompt. They are not a measure of real family chats.
+
+## Limits
+
+- Screen text in languages other than Hindi and English still needs a check by native speakers.
+- One import reads the latest 600 messages.
+- A voice recording is at most about 28 seconds.
+
+## Project layout
 
 ```
-npm run check:sarvam        one real Sarvam run on the sample chat
-npm run dev                 open http://localhost:3000
+web/       Next.js, TypeScript, Tailwind CSS, Motion
+server/    Express, TypeScript; PostgreSQL or a local file
+samples/   an invented WhatsApp chat
 ```
 
-On the Import page, upload `samples/sharma-family.txt` (an invented family).
-
-## How Sarvam is used
-
-Sarvam 105B, `sarvam-105b-conversations` (`server/src/extract.ts`):
-
-1. Reads the chat in overlapping parts and returns structured JSON.
-2. Checks, in a second pass, whether open questions were answered later.
-
-Code rejects any item or answer whose quote is not really in the cited message. Speaker and time always come from the chat file, never from the model.
-
-Voice assistant, on the parent screen (`/parent`):
-
-1. Saaras (`saaras:v4`) turns the parent's speech into text.
-2. Sarvam 105B answers only from the family's guides. If no guide fits, it offers to ask the child.
-3. Bulbul (`bulbul:v3`) speaks the answer.
-
-Read a paper: the parent photographs a bill or letter. Sarvam Vision reads it and Sarvam 105B explains it aloud. An amount or date is shown only if it appears in the words read from the paper. The photo is sent to Sarvam and is not stored.
-
-Translation: Sarvam Translate (`mayura:v1`) shows the child the parent's question in English and turns an English reply into the parent's language.
-
-Scam warning: Sarvam Prism (`/v2/systemone`) checks each parent question and photographed paper. When it judges a likely fraud, the parent is told not to share an OTP or send money. No warning does not mean something is safe.
-
-Spoken replies: the child can speak a reply or a guide with Sarvam Dictate (`/v2/dictate`).
-
-Reply drafts: an open-weight model (Gemma) on Sarvam Token Factory suggests a reply to a parent's message. The child edits and copies it. Setu sends nothing.
-
-Before you call: one screen per person with their unanswered questions, your promises and upcoming dates, built only from saved items. Bulbul can read it aloud. The call button opens the phone's dialler; the number stays in the browser.
-
-A child's reply to a question is saved as a guide, so the next ask is answered at once.
-
-## Try the voice loop
-
-1. Open Guides and add the example guides.
-2. Open the parent screen, tap the microphone and ask "TV par Netflix kaise chalega?"
-3. Ask something with no guide, send it to your child, then answer it on the Guides page.
-
-The microphone works on `localhost` or over HTTPS, so testing on a phone needs a deployed link.
-
-## Privacy
-
-- Nothing is sent to Sarvam until you press "Send to Sarvam and read".
-- Card, Aadhaar, OTP, PIN and password patterns are hidden first. This is pattern matching and can miss things.
-- Items are saved only after you confirm them, and all data can be deleted.
-- On the parent screen, the recording and question are sent to Sarvam when the parent asks.
-- There is no sign-in yet, so the API listens on this computer only. Do not put it on the internet.
-
-## Code
-
-- `web/` Next.js, TypeScript, Tailwind CSS, Motion, Lucide
-- `server/` Express, TypeScript; PostgreSQL or a local file
-- `npm test` runs the parser, redaction, evidence and API tests
-
-## Accuracy
-
-`npm run accuracy` sends 37 invented, hand-labelled Hinglish and Hindi messages through Sarvam and writes what was found, missed and wrongly listed to `server/eval/result.md`. The prompt was tuned against those, so `npm run accuracy:fresh` scores a second set that was not used for tuning (`server/eval/result-fresh.md`).
-
-On 25 December 2026 the second set scored: 19 of 20 things to remember found, 19 of 20 listed items worth listing. It is a small, invented set written by the same authors as the prompt, not a measure of real family chats.
-
-## Deploy (Render)
-
-The repository includes `render.yaml`. In Render choose New, Blueprint, pick this repository and fill in:
-
-- `SARVAM_API_KEY`
-- `FAMILY_PASSCODE`, at least 8 characters
-- `DATABASE_URL`, a Supabase "Session pooler" connection string. Without it, saved data is lost on every restart.
-
-A deployed site asks for the family passcode and refuses to start without one. With `PUBLIC_DEMO=on`, visitors can also try it without the passcode: they get an invented family from a separate read-only store, can read the sample chat and ask the voice assistant, and cannot save, delete or upload. Demo use has its own daily limit. One deployment serves one family: everyone with the passcode sees the same data. Put only sample data on a site that others will try.
+Built for the Sarvam Year-End Hackathon, December 2026.
