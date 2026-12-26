@@ -34,6 +34,7 @@ The site runs on a free server, so the first visit after a quiet spell can take 
 - **Family inbox.** Every item shows the original message, who sent it and when, with the surrounding chat one tap away. Mark it done, reschedule it or dismiss it.
 - **Promises.** What you said you would do, with dates.
 - **Before you call.** One screen per person: questions still waiting, your promises, dates to check. It can be read aloud, and the call button opens your dialler.
+- **Video messages.** Record up to 30 seconds. The parent watches it dubbed into their language, in your voice.
 - **Replies.** Get a suggested reply or speak your own, edit it, and copy it into your chat. Setu sends nothing.
 - **Family guides.** Write the steps for things at home once. The parent's assistant answers from them.
 
@@ -56,6 +57,7 @@ The site runs on a free server, so the first visit after a quiet spell can take 
 | **Document AI** | Reads photographed bills and letters | [documents.ts](server/src/documents.ts) |
 | **Sarvam Prism** (`/v2/systemone`) | Judges whether a question or paper looks like a scam | [extras.ts](server/src/extras.ts) |
 | **Dictate** (`/v2/dictate`) | The child speaks a reply or a guide | [extras.ts](server/src/extras.ts) |
+| **Content Studio** (dubbing API) | Dubs the child's video message into the parent's language | [dub.ts](server/src/dub.ts) |
 | **Token Factory** (Gemma) | Drafts a reply for the child to edit | [extras.ts](server/src/extras.ts) |
 
 ## How it stays honest
@@ -128,6 +130,7 @@ The repository includes `render.yaml`. In Render choose **New**, **Blueprint**, 
 
 - A chat is sent to Sarvam only after you press the button to send it. Items are saved only after you confirm them, and all data can be deleted.
 - Card numbers, Aadhaar numbers, OTPs, PINs and passwords are hidden from chat text before it is sent. This is pattern matching and can miss things.
+- A video message is sent to Sarvam, which clones the speaker's voice to dub it. Setu keeps only the job number. Removing a message in Setu does not delete Sarvam's copy. Family sign-in only, never in the public demo.
 - Recordings and photos are sent to Sarvam to be read, and Setu does not store them. A photo cannot be masked before Sarvam reads it, so do not photograph cards or passwords.
 - Phone numbers typed on the Call screen stay in that browser.
 - One deployment serves one family: everyone with the passcode sees the same data.

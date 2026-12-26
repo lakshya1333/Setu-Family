@@ -24,7 +24,7 @@ const GUEST = new Set(["GET /api/items", "GET /api/guides", "GET /api/requests",
 const GUEST_PER_MINUTE = 40;
 const GUEST_TEXT: Record<string, [field: string, max: number]> = { "/api/ask": ["question", 300], "/api/suggest": ["message", 300], "/api/speak": ["text", 900] };
 /** Routes that spend Sarvam credits, and how much of the daily allowance each uses. */
-const COSTS: Record<string, number> = { "/api/imports/extract": 10, "/api/transcribe": 1, "/api/ask": 1, "/api/speak": 1, "/api/read": 5, "/api/dictate": 1, "/api/suggest": 1 };
+const COSTS: Record<string, number> = { "/api/imports/extract": 10, "/api/transcribe": 1, "/api/ask": 1, "/api/speak": 1, "/api/read": 5, "/api/dictate": 1, "/api/suggest": 1, "/api/messages": 50 };
 
 /** Counts Sarvam use and says whether it still fits today. */
 function allowance(limit: number) {

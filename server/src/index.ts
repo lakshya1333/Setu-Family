@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { createApp } from "./app.js";
 import { sarvamDocuments } from "./documents.js";
+import { sarvamDubbing } from "./dub.js";
 import { root } from "./env.js";
 import { sarvamExtras } from "./extras.js";
 import { sampleStore } from "./sample.js";
@@ -19,6 +20,8 @@ const voice = SARVAM_API_KEY ? sarvamVoice(SARVAM_API_KEY, process.env.SARVAM_SP
 const documents = SARVAM_API_KEY ? sarvamDocuments(SARVAM_API_KEY, process.env.SARVAM_SPEECH_URL || undefined) : null;
 
 const extras = SARVAM_API_KEY ? sarvamExtras(SARVAM_API_KEY, process.env.SARVAM_SPEECH_URL || undefined) : null;
+
+const dubbing = SARVAM_API_KEY ? sarvamDubbing(SARVAM_API_KEY, process.env.SARVAM_SPEECH_URL || undefined) : null;
 
 // Render sets RENDER_EXTERNAL_URL itself; other hosts need APP_ORIGIN.
 const origin = (process.env.APP_ORIGIN || process.env.RENDER_EXTERNAL_URL)?.replace(/\/+$/, "");
@@ -38,6 +41,6 @@ const access = {
       ? { app: createApp(sampleStore(), complete, voice, { origin }, documents, extras), chat: await readFile(path.join(root, "samples", "sharma-family.txt"), "utf8"), dailyLimit: Number(process.env.DEMO_DAILY_LIMIT) || undefined }
       : undefined,
 };
-createApp(store, complete, voice, access, documents, extras).listen(+API_PORT, "127.0.0.1", () => {
+createApp(store, complete, voice, access, documents, extras, dubbing).listen(+API_PORT, "127.0.0.1", () => {
   console.log(`API on http://localhost:${API_PORT} | sign-in: ${FAMILY_PASSCODE ? "on" : "off"} | Sarvam: ${complete ? "connected" : "no key"} | storage: ${store.kind}`);
 });

@@ -1,6 +1,8 @@
 "use client";
 import { Check, Loader2, Phone, Square, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { SendVideo } from "@/components/video-messages";
+import { useSession } from "@/lib/session";
 import { Button, cn, ErrorNote, PageTitle } from "@/components/ui";
 import { brief, people, spoken } from "@/lib/brief";
 import { day } from "@/lib/format";
@@ -12,6 +14,7 @@ export default function CallPage() {
   const { items, error, load, patch } = useItems();
   const family = useFamily();
   const speaker = useSpeaker();
+  const guest = useSession()?.guest;
   const [chosen, setChosen] = useState("");
   const [number, setNumber] = useState("");
   const [failed, setFailed] = useState("");
@@ -47,6 +50,8 @@ export default function CallPage() {
       {(error || failed) && <div className="mb-5"><ErrorNote message={error || failed} onRetry={error ? load : undefined} /></div>}
       {!items && !error && <div aria-label="Loading" className="h-32 animate-pulse rounded-xl bg-cream" />}
       {items && !person && <p className="rounded-2xl bg-cream px-6 py-10">Nothing is waiting to be talked about. Import a chat to fill this in.</p>}
+
+      {guest === false && <SendVideo />}
 
       {person && (
         <>

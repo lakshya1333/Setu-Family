@@ -4,6 +4,7 @@ import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DemoNote } from "@/components/demo-note";
+import { ParentVideos } from "@/components/video-messages";
 import { Mark } from "@/components/shell";
 import { cn } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -125,6 +126,7 @@ export default function ParentPage() {
 
       {tab === "ask" && ask.step !== "answer" && !paper && (
         <section className="flex flex-col items-center pt-10 text-center">
+          {guest === false && !busy && <ParentVideos language={language} label={t.childVideo} />}
           <motion.button type="button" onClick={mic} disabled={busy} aria-label={recorder.recording ? t.stop : t.tap} whileTap={{ scale: 0.95 }} animate={{ boxShadow: `0 0 0 ${recorder.recording ? 10 + (recorder.levels.at(-1) ?? 0) * 34 : 0}px rgba(233,182,107,0.4)` }} className={cn("grid size-48 place-items-center rounded-full text-ivory", recorder.recording ? "bg-clay" : "bg-navy")}>
             {busy ? <Loader2 size={60} className="animate-spin" /> : recorder.recording ? <Square size={52} fill="currentColor" /> : <Mic size={72} />}
           </motion.button>

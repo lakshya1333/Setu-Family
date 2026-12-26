@@ -8,7 +8,7 @@ export interface Store {
   list(): Promise<Item[]>;
   add(items: Item[]): Promise<number>;
   update(id: string, patch: Partial<Pick<Item, "status" | "dueDate">>): Promise<Item | null>;
-  /** Guides and help requests, oldest first. */
+  /** Guides, help requests and video messages, oldest first. */
   docs<T extends { id: string }>(kind: DocKind): Promise<T[]>;
   putDoc<T extends { id: string }>(kind: DocKind, doc: T): Promise<void>;
   removeDoc(kind: DocKind, id: string): Promise<void>;
@@ -16,7 +16,7 @@ export interface Store {
   clear(): Promise<void>;
 }
 
-export type DocKind = "guide" | "request";
+export type DocKind = "guide" | "request" | "message";
 type Doc = { kind: DocKind; id: string; data: { id: string } };
 
 /** The same message and type imported twice is one item. */

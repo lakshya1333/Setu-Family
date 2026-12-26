@@ -4,6 +4,7 @@ import { z } from "zod";
 import { answerFromGuides } from "./assistant.js";
 import { addSignIn, type Access } from "./auth.js";
 import { extract } from "./extract.js";
+import type { Dubbing } from "./dub.js";
 import type { Documents } from "./documents.js";
 import type { Extras } from "./extras.js";
 import { explainPaper } from "./explain.js";
@@ -11,7 +12,7 @@ import { LANGUAGE_CODES, type Language } from "./languages.js";
 import { redact } from "./redact.js";
 import { SarvamError, type Complete } from "./sarvam.js";
 import type { Store } from "./store.js";
-import type { Guide, HelpRequest } from "./types.js";
+import type { Guide, HelpRequest, VideoMessage } from "./types.js";
 import type { Voice } from "./voice.js";
 import { parseChat } from "./whatsapp.js";
 
@@ -39,7 +40,7 @@ const NO_KEY = "Sarvam is not connected. Add SARVAM_API_KEY to the .env file and
 const Lang = z.enum(LANGUAGE_CODES);
 const Words = (max: number) => z.string().trim().min(1).max(max);
 
-export function createApp(store: Store, complete: Complete | null, voice: Voice | null = null, access: Access = {}, documents: Documents | null = null, extras: Extras | null = null) {
+export function createApp(store: Store, complete: Complete | null, voice: Voice | null = null, access: Access = {}, documents: Documents | null = null, extras: Extras | null = null, dubbing: Dubbing | null = null) {
   const app = express();
   // Only the web app may call this API: on this computer, or at the deployed address.
   app.use((req, res, next) => {
@@ -161,6 +162,31 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
     const done: HelpRequest = { ...request, status: "answered", answer: guide.body };
     await store.putDoc("request", done);
     res.json(done);
+  });
+
+  // Video messages: family only. The public demo cannot reach these routes.
+  app.get("/api/messages", async (_req, res) => void res.json(await store.docs<VideoMessage>("message")));
+
+  app.post("/api/messages", express.raw({ type: ["video/mp4", "video/quicktime", "video/webm"], limit: "60mb" }), async (req, res) => {
+    const language = Lang.parse(req.query.language);
+    if (!dubbing) return void res.status(503).json({ error: NO_KEY });
+    if (!Buffer.isBuffer(req.body) || !req.body.length) return void res.status(400).json({ error: "Choose an MP4, MOV or WebM video." });
+    const jobId = await dubbing.start(req.body, req.headers["content-type"]!.split(";")[0], language);
+    const message: VideoMessage = { id: randomUUID(), jobId, language, createdAt: new Date().toISOString() };
+    await store.putDoc("message", message);
+    res.json(message);
+  });
+
+  app.get("/api/messages/:id", async (req, res) => {
+    const message = (await store.docs<VideoMessage>("message")).find((m) => m.id === req.params.id);
+    if (!message) return void res.status(404).json({ error: "That message no longer exists." });
+    if (!dubbing) return void res.status(503).json({ error: NO_KEY });
+    res.json(await dubbing.status(message.jobId));
+  });
+
+  app.delete("/api/messages/:id", async (req, res) => {
+    await store.removeDoc("message", z.string().uuid().parse(req.params.id));
+    res.status(204).end();
   });
 
   app.post("/api/transcribe", express.raw({ type: "audio/*", limit: "5mb" }), async (req, res) => {

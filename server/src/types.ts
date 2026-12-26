@@ -33,6 +33,9 @@ export type Item = {
 
 export type Guide = { id: string; title: string; body: string; updatedAt: string };
 
+/** A dubbed video message from the child. Sarvam keeps the video; Setu keeps only the job number. */
+export type VideoMessage = { id: string; jobId: string; language: string; createdAt: string };
+
 export type HelpRequest = {
   id: string;
   question: string;
