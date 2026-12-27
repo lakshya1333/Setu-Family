@@ -62,6 +62,10 @@ The site runs on a free server, so the first visit after a quiet spell can take 
 - An optional one-time recovery code for a forgotten password.
 - Change your details, leave, delete your account, or download the family's data.
 
+### Connector for agents
+
+`/api/mcp` is a read-only MCP connector with two tools, `waiting_messages` and `family_guides`. Add `https://setu-family.onrender.com/api/mcp` as a custom connector in an agent workspace such as Sarvam Cowork. It serves the invented sample family only.
+
 ## Sarvam products
 
 | Product | What it does here | Code |
