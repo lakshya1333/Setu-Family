@@ -9,6 +9,7 @@ import { root } from "./env.js";
 import { sarvamExtras } from "./extras.js";
 import { sampleStore } from "./sample.js";
 import { sarvamClient } from "./sarvam.js";
+import { sarvamTalk } from "./talk.js";
 import { fileRecords, postgresRecords } from "./records.js";
 import { fileStore, postgresStores } from "./store.js";
 import { sarvamVoice } from "./voice.js";
@@ -36,6 +37,17 @@ const extras = SARVAM_API_KEY ? sarvamExtras(SARVAM_API_KEY, process.env.SARVAM_
 
 const dubbing = SARVAM_API_KEY ? sarvamDubbing(SARVAM_API_KEY, process.env.SARVAM_SPEECH_URL || undefined) : null;
 
+// Voice Agents may need its own key, made under Voice Agents → Settings → API Key.
+const agentKey = process.env.SARVAM_AGENT_API_KEY || SARVAM_API_KEY;
+const talk = agentKey
+  ? sarvamTalk(agentKey, {
+      org: process.env.SARVAM_AGENT_ORG || "01a2a6cf-c579-74dc-ace7-54fea1c3bd7b",
+      workspace: process.env.SARVAM_AGENT_WORKSPACE || "01a2a6cf-c57d-74c1-ad81-91915fe425e0",
+      app: process.env.SARVAM_AGENT_ID || "SetuFamily--a3dbb760-a2bc",
+      dailyLimit: Number(process.env.TALK_DAILY_LIMIT) || undefined,
+    })
+  : null;
+
 // Render sets RENDER_EXTERNAL_URL itself; other hosts need APP_ORIGIN.
 const origin = (process.env.APP_ORIGIN || process.env.RENDER_EXTERNAL_URL)?.replace(/\/+$/, "");
 const deployed = process.argv.includes("--deployed") || !!origin;
@@ -50,9 +62,9 @@ const access = {
   // PUBLIC_DEMO=on lets visitors try the sample family without an account.
   guest:
     process.env.PUBLIC_DEMO === "on"
-      ? { app: createApp(sampleStore(), complete, voice, { origin }, documents, extras), chat: await readFile(path.join(root, "samples", "sharma-family.txt"), "utf8"), dailyLimit: Number(process.env.DEMO_DAILY_LIMIT) || undefined }
+      ? { app: createApp(sampleStore(), complete, voice, { origin }, documents, extras, null, talk), chat: await readFile(path.join(root, "samples", "sharma-family.txt"), "utf8"), dailyLimit: Number(process.env.DEMO_DAILY_LIMIT) || undefined }
       : undefined,
 };
-createApp(store, complete, voice, access, documents, extras, dubbing).listen(+API_PORT, "127.0.0.1", () => {
+createApp(store, complete, voice, access, documents, extras, dubbing, talk).listen(+API_PORT, "127.0.0.1", () => {
   console.log(`API on http://localhost:${API_PORT} | demo: ${access.guest ? "on" : "off"} | Sarvam: ${complete ? "connected" : "no key"} | storage: ${DATABASE_URL ? "postgres" : "file"}`);
 });

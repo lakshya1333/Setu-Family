@@ -11,6 +11,8 @@ services:
         value: 22
       - key: SARVAM_API_KEY
         sync: false
+      - key: SARVAM_AGENT_API_KEY
+        sync: false
       - key: DATABASE_URL
         sync: false
       - key: PUBLIC_DEMO

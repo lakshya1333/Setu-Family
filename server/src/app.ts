@@ -14,6 +14,7 @@ import { LANGUAGE_CODES, type Language } from "./languages.js";
 import { redact } from "./redact.js";
 import { SarvamError, type Complete } from "./sarvam.js";
 import type { Store } from "./store.js";
+import { TALK_ROUTE, type Talk } from "./talk.js";
 import type { Guide, HelpRequest, VideoMessage } from "./types.js";
 import type { Voice } from "./voice.js";
 import { parseChat } from "./whatsapp.js";
@@ -42,7 +43,7 @@ const NO_KEY = "Sarvam is not connected. Add SARVAM_API_KEY to the .env file and
 const Lang = z.enum(LANGUAGE_CODES);
 const Words = (max: number) => z.string().trim().min(1).max(max);
 
-export function createApp(store: Store, complete: Complete | null, voice: Voice | null = null, access: Access = {}, documents: Documents | null = null, extras: Extras | null = null, dubbing: Dubbing | null = null) {
+export function createApp(store: Store, complete: Complete | null, voice: Voice | null = null, access: Access = {}, documents: Documents | null = null, extras: Extras | null = null, dubbing: Dubbing | null = null, talk: Talk | null = null) {
   const app = express();
   // Ahead of the origin and sign-in checks: agent workspaces call it from their own address, and it holds only the sample family.
   connectorRoutes(app);
@@ -60,7 +61,7 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
   const viewer = (res: express.Response) => res.locals.user as User | undefined;
   app.use(express.json({ limit: "3mb" }));
 
-  app.get("/api/health", (_req, res) => void res.json({ sarvam: !!complete, storage: store.kind }));
+  app.get("/api/health", (_req, res) => void res.json({ sarvam: !!complete, storage: store.kind, talk: !!talk }));
 
   // Reads the file without sending anything to Sarvam, so the person can check it first.
   app.post("/api/imports/preview", (req, res) => {
@@ -250,6 +251,12 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
     const text = await extras.dictate(req.body, req.headers["content-type"]!);
     if (!text) return void res.status(422).json({ error: "No words were heard. Try again." });
     res.json({ text: redact(text).text });
+  });
+
+  // Starts a voice call: the browser gets a one-time address, never the key.
+  app.get(TALK_ROUTE, async (_req, res) => {
+    if (!talk) return void res.status(503).json({ error: "Voice calls are not set up on this server." });
+    res.json(await talk());
   });
 
   // A suggested reply for the child to edit. Nothing is sent to anyone.

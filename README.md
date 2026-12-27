@@ -66,6 +66,10 @@ The site runs on a free server, so the first visit after a quiet spell can take 
 
 `/api/mcp` is a read-only MCP connector with two tools, `waiting_messages` and `family_guides`. Add `https://setu-family.onrender.com/api/mcp` as a custom connector in an agent workspace such as Sarvam Cowork. It serves the invented sample family only.
 
+### Talk to Setu
+
+On the parent screen, **Talk to Setu** starts a live Hindi or English call with a Sarvam Voice Agent. It walks through three sample guides one step at a time and warns about OTP scams. Instructions and settings: [docs/voice-agent.md](docs/voice-agent.md).
+
 ## Sarvam products
 
 | Product | What it does here | Code |
@@ -79,6 +83,8 @@ The site runs on a free server, so the first visit after a quiet spell can take 
 | **Dictate** (`/v2/dictate`) | The child speaks a reply or a guide | [extras.ts](server/src/extras.ts) |
 | **Content Studio** (dubbing API) | Dubs the child's video message into the parent's language | [dub.ts](server/src/dub.ts) |
 | **Token Factory** (Gemma) | Drafts a reply for the child to edit | [extras.ts](server/src/extras.ts) |
+| **Voice Agents** | A live call in which Setu talks a parent through a task | [talk.ts](server/src/talk.ts), [voice-agent.md](docs/voice-agent.md) |
+| **Cowork** | Reads the sample family's waiting messages through our connector and drafts replies | [connector.ts](server/src/connector.ts) |
 
 ## How it stays honest
 
@@ -146,7 +152,7 @@ The microphone works on `localhost` or over HTTPS, so testing voice on a phone n
 
 ## Deploy on Render
 
-The repository includes `render.yaml`. In Render choose **New**, **Blueprint**, pick your copy of this repository and fill in `SARVAM_API_KEY` and `DATABASE_URL`. Without a database, accounts and saved data are lost on every restart. For a custom domain also set `APP_ORIGIN`.
+The repository includes `render.yaml`. In Render choose **New**, **Blueprint**, pick your copy of this repository and fill in `SARVAM_API_KEY` and `DATABASE_URL`. **Talk to Setu** also uses `SARVAM_AGENT_API_KEY` if your Voice Agents key is different, and `SARVAM_AGENT_ORG`, `SARVAM_AGENT_WORKSPACE` and `SARVAM_AGENT_ID` to point at your own agent. Without a database, accounts and saved data are lost on every restart. For a custom domain also set `APP_ORIGIN`.
 
 ## Privacy and safety
 
@@ -154,6 +160,7 @@ The repository includes `render.yaml`. In Render choose **New**, **Blueprint**, 
 - Card numbers, Aadhaar numbers, OTPs, PINs and passwords are hidden from chat text before it is sent. This is pattern matching and can miss things.
 - A video message is sent to Sarvam, which clones the speaker's voice to dub it. Setu keeps only the job number. Removing a message in Setu does not delete Sarvam's copy. Signed-in family members only, never in the public demo.
 - Recordings and photos are sent to Sarvam to be read, and Setu does not store them. A photo cannot be masked before Sarvam reads it, so do not photograph cards or passwords.
+- A **Talk to Setu** call streams the microphone straight to Sarvam, so numbers said aloud are not masked. Sarvam may keep the transcript and recording in the workspace of whoever runs the site. The screen says so, and the agent is told never to ask for a password or OTP.
 - Phone numbers typed on the Call screen stay in that browser.
 - Passwords and recovery codes are stored only as salted scrypt hashes. Sessions are random tokens kept in an HttpOnly cookie and can be ended from the server. Repeated wrong tries are slowed down.
 - Every database query for family data names the family. A test signs up two families and checks that neither can read or change the other's data.

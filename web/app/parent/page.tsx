@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { DemoNote } from "@/components/demo-note";
 import { Journey } from "@/components/journey";
 import { ParentVideos } from "@/components/video-messages";
+import { TalkToSetu } from "@/components/talk-to-setu";
 import { Mark } from "@/components/shell";
 import { cn } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -185,6 +186,7 @@ export default function ParentPage() {
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => { photo(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
           )}
+          {!busy && !recorder.recording && <TalkToSetu language={language} onStart={() => speaker.stop()} />}
         </section>
       )}
 

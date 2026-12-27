@@ -10,8 +10,12 @@ const SECTIONS: [string, string[]][] = [
     "For video messages, only the job number. Sarvam holds the video.",
   ]],
   ["What is not stored", [
-    "The full chat file, photos of bills or letters, and voice recordings.",
+    "The full chat file, photos of bills or letters, and voice recordings. Talk to Setu calls are different: see below.",
     "Bank passwords, PINs and OTPs. Never add them. Patterns that look like them are hidden before anything is sent.",
+  ]],
+  ["Talk to Setu calls", [
+    "Your voice goes straight to Sarvam, so nothing is hidden first. Do not say a password, PIN or OTP.",
+    "Sarvam may keep the transcript and recording of the call, and whoever runs this Setu site can open them there.",
   ]],
   ["Who can see it", [
     "Members of your family on Setu, and no other family. The owner approves each new member.",

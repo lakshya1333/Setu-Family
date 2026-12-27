@@ -4,6 +4,7 @@
  */
 import express, { type Express, type RequestHandler } from "express";
 import { accountRoutes, type Accounts } from "./accounts.js";
+import { TALK_ROUTE } from "./talk.js";
 
 export type Access = {
   accounts?: Accounts;
@@ -18,11 +19,11 @@ export type Access = {
 
 const NOT_SAVED = "This is the public demo, so nothing is saved. Create your own family to make changes.";
 /** All a visitor may call. Everything else is refused before it reaches any data. */
-const GUEST = new Set(["GET /api/items", "GET /api/guides", "GET /api/requests", "POST /api/transcribe", "POST /api/ask", "POST /api/speak", "POST /api/read", "POST /api/dictate", "POST /api/suggest", "POST /api/imports/preview", "POST /api/imports/extract"]);
+const GUEST = new Set(["GET /api/items", "GET /api/guides", "GET /api/requests", "POST /api/transcribe", "POST /api/ask", "POST /api/speak", "POST /api/read", "POST /api/dictate", "POST /api/suggest", "POST /api/imports/preview", "POST /api/imports/extract", `GET ${TALK_ROUTE}`]);
 const GUEST_PER_MINUTE = 40;
 const GUEST_TEXT: Record<string, [field: string, max: number]> = { "/api/ask": ["question", 300], "/api/suggest": ["message", 300], "/api/speak": ["text", 900] };
 /** Routes that spend Sarvam credits, and how much of the daily allowance each uses. */
-const COSTS: Record<string, number> = { "/api/imports/extract": 10, "/api/transcribe": 1, "/api/ask": 1, "/api/speak": 1, "/api/read": 5, "/api/dictate": 1, "/api/suggest": 1, "/api/messages": 50 };
+const COSTS: Record<string, number> = { "/api/imports/extract": 10, "/api/transcribe": 1, "/api/ask": 1, "/api/speak": 1, "/api/read": 5, "/api/dictate": 1, "/api/suggest": 1, "/api/messages": 50, [TALK_ROUTE]: 10 };
 
 /** Counts Sarvam use and says whether it still fits today. */
 function allowance(limit: number) {
@@ -82,7 +83,8 @@ export function addSignIn(app: Express, { accounts, origin, familyLimit = 150, t
     // Routes match regardless of case or a trailing slash, so compare the same way.
     const route = req.path.toLowerCase().replace(/\/+$/, "");
     if (route === "/api/health") return next();
-    const cost = req.method === "POST" ? (COSTS[route] ?? 0) : 0;
+    // A voice call starts with a GET, so it is counted whatever the method.
+    const cost = req.method === "POST" || route === TALK_ROUTE ? (COSTS[route] ?? 0) : 0;
     // Answers depend on who is asking, so no cache may keep them.
     res.setHeader("Cache-Control", "no-store");
     const user = await current(req);
