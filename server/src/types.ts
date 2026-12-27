@@ -48,5 +48,9 @@ export type HelpRequest = {
   answer: string;
   /** Name of the family member who asked. */
   from?: string;
+  fromId?: string;
+  /** Who first had the question on their screen, and who answered it. */
+  seenBy?: string;
+  answeredBy?: string;
   createdAt: string;
 };

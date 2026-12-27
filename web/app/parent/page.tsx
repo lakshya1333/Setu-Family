@@ -4,12 +4,13 @@ import { motion, MotionConfig } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DemoNote } from "@/components/demo-note";
+import { Journey } from "@/components/journey";
 import { ParentVideos } from "@/components/video-messages";
 import { Mark } from "@/components/shell";
 import { cn } from "@/components/ui";
 import { api } from "@/lib/api";
 import { STRINGS, type Language } from "@/lib/strings";
-import { useFamily } from "@/lib/use-family";
+import { useFamily, type HelpRequest } from "@/lib/use-family";
 import { readPaper, type Paper } from "@/lib/paper";
 import { useSession } from "@/lib/session";
 import { transcribe, useRecorder, useSpeaker } from "@/lib/voice";
@@ -18,7 +19,7 @@ type Answer = ({ found: false } | { found: true; answer: string; guide: { title:
 type Ask =
   | { step: "idle" | "hearing" }
   | { step: "thinking"; question: string }
-  | { step: "answer"; question: string; answer: Answer; sent: boolean };
+  | { step: "answer"; question: string; answer: Answer; sent: boolean; requestId?: string };
 
 const big = "flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl px-5 text-lg font-semibold disabled:opacity-50";
 
@@ -104,8 +105,8 @@ export default function ParentPage() {
   async function sendToChild(question: string) {
     setSending(true);
     try {
-      await api("/requests", "POST", { question, language });
-      setAsk((a) => (a.step === "answer" ? { ...a, sent: true } : a));
+      const { id } = await api<{ id: string }>("/requests", "POST", { question, language });
+      setAsk((a) => (a.step === "answer" ? { ...a, sent: true, requestId: id } : a));
       family.load();
     } catch (e) {
       fail(e);
@@ -129,6 +130,19 @@ export default function ParentPage() {
   }
 
   const busy = ask.step === "hearing" || ask.step === "thinking";
+
+  /** The question just sent. The list refreshes every few seconds, so the dot moves, and the reply lands, while they watch. */
+  const sent = (request?: HelpRequest) => (
+    <>
+      <Journey request={request ?? { status: "open" }} t={t} />
+      {request?.status === "answered" && (
+        <div className="rounded-3xl bg-cream p-5">
+          <p className="text-[22px] leading-relaxed whitespace-pre-line">{request.answer}</p>
+          <button type="button" className={cn(big, "mt-4 bg-clay text-ivory")} onClick={() => say(request.answer.slice(0, 2500))}><Volume2 />{t.play}</button>
+        </div>
+      )}
+    </>
+  );
 
   return (
     <MotionConfig reducedMotion="user">
@@ -194,6 +208,7 @@ export default function ParentPage() {
               <p className="text-2xl">{ask.sent ? t.sent : t.unknown}</p>
             )}
           </div>
+          {ask.sent && ask.requestId && sent(family.data?.requests.find((r) => r.id === ask.requestId))}
           {ask.answer.found && (
             <button type="button" className={cn(big, "bg-clay text-ivory")} disabled={speaker.state === "loading"} onClick={() => (speaker.state === "playing" ? speaker.stop() : say((ask.answer as { answer: string }).answer))}>
               {speaker.state === "loading" ? <Loader2 className="animate-spin" /> : speaker.state === "playing" ? <Square fill="currentColor" size={18} /> : <Volume2 />}
@@ -246,10 +261,17 @@ export default function ParentPage() {
       {tab === "mine" && (
         <section className="pt-7">
           {family.data && !family.data.requests.length && <p className="text-muted">{t.noRequests}</p>}
+          {guest && (
+            <article className="py-5">
+              <p lang="en" className="mb-2 inline-block rounded bg-amber/35 px-2 text-sm">Sample</p>
+              <p className="text-xl">“TV mein WiFi kaise lagate hain?”</p>
+              <Journey request={{ status: "open", seenBy: "Rohan" }} t={t} />
+            </article>
+          )}
           {[...(family.data?.requests ?? [])].reverse().map((r) => (
             <article key={r.id} className="border-b border-line py-5">
-              <p className={cn("text-base font-semibold", r.status === "answered" ? "text-clay" : "text-muted")}>{r.status === "answered" ? t.answered : t.waiting}</p>
-              <p className="mt-1 text-xl">“{r.question}”</p>
+              <p className="text-xl">“{r.question}”</p>
+              <Journey request={r} t={t} />
               {r.answer && (
                 <>
                   <p className="mt-3 rounded-2xl bg-cream p-4 whitespace-pre-line">{r.answer}</p>

@@ -46,7 +46,9 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
   // Only the web app may call this API: on this computer, or at the deployed address.
   app.use((req, res, next) => {
     const origin = req.headers.origin;
-    if (origin && origin !== access.origin && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return void res.status(403).json({ error: "Origin not allowed." });
+    // The address Render gives keeps working after a custom domain is added.
+    const render = process.env.RENDER_EXTERNAL_URL?.replace(/\/+$/, "");
+    if (origin && origin !== access.origin && origin !== render && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return void res.status(403).json({ error: "Origin not allowed." });
     next();
   });
   addSignIn(app, access);
@@ -150,9 +152,21 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
     // An English copy for the child. A failed translation must not lose the parent's question.
     let english = "";
     if (documents && language !== "en-IN") english = await documents.translate(clean, language, "en-IN").catch(() => "");
-    const request: HelpRequest = { id: randomUUID(), question: clean, english, language, status: "open", answer: "", from: viewer(res)?.name, createdAt: new Date().toISOString() };
+    const request: HelpRequest = { id: randomUUID(), question: clean, english, language, status: "open", answer: "", from: viewer(res)?.name, fromId: viewer(res)?.id, createdAt: new Date().toISOString() };
     await data(res).putDoc("request", request);
     res.json(request);
+  });
+
+  // Someone else in the family has these questions on screen. The first to see one is remembered.
+  app.post("/api/requests/seen", async (req, res) => {
+    const { ids } = z.object({ ids: z.array(z.string().uuid()).max(20) }).parse(req.body);
+    const user = viewer(res);
+    if (user) {
+      for (const r of await data(res).docs<HelpRequest>("request")) {
+        if (ids.includes(r.id) && !r.seenBy && r.status === "open" && r.fromId !== user.id) await data(res).putDoc<HelpRequest>("request", { ...r, seenBy: user.name });
+      }
+    }
+    res.status(204).end();
   });
 
   // The child's reply answers the request and becomes a guide, so the next ask is answered at once.
@@ -167,7 +181,7 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
       reply = await documents.translate(redact(answer).text, "en-IN", request.language as Language);
     }
     const guide = await saveGuide(data(res), request.question, reply);
-    const done: HelpRequest = { ...request, status: "answered", answer: guide.body };
+    const done: HelpRequest = { ...request, status: "answered", answer: guide.body, answeredBy: viewer(res)?.name };
     await data(res).putDoc("request", done);
     res.json(done);
   });

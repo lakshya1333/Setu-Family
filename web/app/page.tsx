@@ -1,5 +1,7 @@
 "use client";
 import { ItemList, type View } from "@/components/item-list";
+import { WaitingBridge } from "@/components/waiting-bridge";
+import { MotionConfig } from "motion/react";
 import { PageTitle } from "@/components/ui";
 import { useItems } from "@/lib/use-items";
 
@@ -20,6 +22,11 @@ export default function InboxPage() {
   return (
     <>
       <PageTitle title={title}>What your family asked, promised and needs, with the original message beside each one.</PageTitle>
+      {state.items && (
+        <MotionConfig reducedMotion="user">
+          <WaitingBridge items={state.items} onPatch={state.patch} />
+        </MotionConfig>
+      )}
       <ItemList views={views} state={state} />
     </>
   );

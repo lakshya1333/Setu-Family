@@ -14,16 +14,9 @@ Setu (सेतु, "bridge") helps children keep up with their parents, and hel
 | --- | --- | --- |
 | ![Inbox with two unanswered questions](docs/inbox.jpg) | ![Parent screen in Hindi with a large microphone](docs/parent.jpg) | ![List of things to talk about with Maa](docs/call.jpg) |
 
-## Your own family
-
-1. Choose **Start a family**, give it a name and create your sign-in.
-2. Send the invite link to your relatives, on WhatsApp or anywhere else.
-3. A relative opens the link, sees whose family it is and signs up.
-4. You **approve** them. Only then can they see anything, and their screen lets them in by itself.
-
 ## Try it in two minutes
 
-1. Open the [live demo](https://setu-family.onrender.com). The inbox holds hand-written examples marked **Sample**.
+1. Open the [live demo](https://setu-family.onrender.com) and watch or skip the short intro. The inbox holds hand-written examples marked **Sample**.
 2. On a question, press **Suggest a reply**, or **Speak it** and say your answer.
 3. Open **Parent screen**. Press the microphone and ask "TV mein WiFi kaise lagayein?"
 4. Type "Bank se call aaya, OTP bhejo bol rahe hain" to see the scam warning.
@@ -33,11 +26,19 @@ Setu (सेतु, "bridge") helps children keep up with their parents, and hel
 
 The site runs on a free server, so the first visit after a quiet spell can take a minute to wake.
 
+## Your own family
+
+1. Choose **Start a family**, give it a name and create your sign-in.
+2. Send the invite link to your relatives, on WhatsApp or anywhere else.
+3. A relative opens the link, sees whose family it is and signs up.
+4. You **approve** them. Only then can they see anything, and their screen lets them in by itself.
+
 ## What it does
 
 ### For the child
 
 - **Chat import.** Upload a WhatsApp chat export (`.txt` or `.zip`). Setu finds questions, requests, promises and dates, and checks whether each was answered later. You review the list before anything is saved.
+- **Nobody left waiting.** Unanswered messages sink under the bridge, deeper the longer they wait. Answer one and it rises and crosses.
 - **Family inbox.** Every item shows the original message, who sent it and when, with the surrounding chat one tap away. Mark it done, reschedule it or dismiss it.
 - **Promises.** What you said you would do, with dates.
 - **Before you call.** One screen per person: questions still waiting, your promises, dates to check. It can be read aloud, and the call button opens your dialler.
@@ -45,20 +46,21 @@ The site runs on a free server, so the first visit after a quiet spell can take 
 - **Replies.** Get a suggested reply or speak your own, edit it, and copy it into your chat. Setu sends nothing.
 - **Family guides.** Write the steps for things at home once. The parent's assistant answers from them.
 
-### Accounts and privacy
-
-- Any number of families, each seeing only its own data.
-- Invite by link, owner approval for every new member, and links that expire after 7 days.
-- An optional one-time recovery code for a forgotten password.
-- Change your details, leave, delete your account, or download the family's data.
-
 ### For the parent
 
 - **One big microphone.** Ask in your own language and hear the answer.
 - **11 languages.** Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi, Odia and English.
 - **Ask my child.** When no guide fits, the question goes to the child. It arrives with an English translation, and the reply comes back in the parent's language and is saved as a new guide.
+- **Where is my question?** A small bridge shows it sent, seen and answered, with the name of who saw it.
 - **Read a paper.** Photograph a bill or letter and hear what it is, the amount and the last date.
 - **Scam warning.** A likely fraud is flagged in the parent's language: do not share an OTP or send money.
+
+### Accounts and privacy
+
+- Any number of families, each seeing only its own data.
+- Invite by link (one tap to share on WhatsApp), owner approval for every new member, and links that expire after 7 days.
+- An optional one-time recovery code for a forgotten password.
+- Change your details, leave, delete your account, or download the family's data.
 
 ## Sarvam products
 
@@ -117,12 +119,12 @@ Open `.env` and paste your key after `SARVAM_API_KEY=`. The other settings can s
 
 ```bash
 npm run check:sarvam        # one real Sarvam run on the sample chat
-npm run dev                 # then open http://localhost:3000
+npm run dev                 # then open http://localhost:3000/register
 ```
 
 **4. Try your own run**
 
-On **Import**, upload `samples/sharma-family.txt`, an invented family. On **Guides**, add the example guides, then open the parent screen.
+Choose **Start a new family** and create a sign-in. On **Import**, upload `samples/sharma-family.txt`, an invented family. On **Guides**, add the example guides, then open the parent screen.
 
 The microphone works on `localhost` or over HTTPS, so testing voice on a phone needs a deployed link.
 

@@ -82,6 +82,17 @@ async function scenario(accounts: Accounts, peek: () => Promise<string>) {
     assert.equal((await maa("DELETE", "/items")).status, 403);
     assert.equal((await stranger("DELETE", `/family/members/${waiting.id}`)).status, 403);
 
+    // A parent's question is marked seen by someone else in the family, never by the asker or a stranger.
+    const asked = (await maa("POST", "/requests", { question: "TV?", language: "en-IN" })).body.id;
+    const first_ = async () => (await maa("GET", "/requests")).body.find((r: { id: string }) => r.id === asked);
+    await maa("POST", "/requests/seen", { ids: [asked] });
+    await stranger("POST", "/requests/seen", { ids: [asked] });
+    assert.equal((await first_()).seenBy, undefined);
+    assert.equal((await rohan("POST", "/requests/seen", { ids: [asked] })).status, 204);
+    assert.equal((await first_()).seenBy, "Rohan");
+    await rohan("POST", `/requests/${asked}/answer`, { answer: "steps" });
+    assert.equal((await first_()).answeredBy, "Rohan");
+
     // Credits are capped per family.
     const speak = (who: typeof maa) => who("POST", "/speak", { text: "namaste", language: "hi-IN" });
     assert.deepEqual([(await speak(maa)).status, (await speak(rohan)).status, (await speak(maa)).status, (await speak(rohan)).status], [200, 200, 200, 429]);

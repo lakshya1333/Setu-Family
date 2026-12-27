@@ -7,6 +7,7 @@ import { DictateButton, SuggestButton } from "@/components/reply-draft";
 import { SAMPLE_GUIDES } from "@/lib/sample-guides";
 import { useFamily } from "@/lib/use-family";
 import { useSession } from "@/lib/session";
+import { useSeen } from "@/lib/use-seen";
 
 const field = "w-full rounded-lg border border-line bg-white px-3 py-2.5 text-[15px]";
 
@@ -19,7 +20,9 @@ export default function GuidesPage() {
   const [inParentLanguage, setInParentLanguage] = useState<Record<string, boolean>>({});
   const [failed, setFailed] = useState("");
   const [busy, setBusy] = useState(false);
-  const guest = useSession()?.guest;
+  const session = useSession();
+  const guest = session?.guest;
+  useSeen(data?.requests.filter((r) => r.status === "open" && r.fromId !== session?.user?.id).map((r) => r.id) ?? []);
 
   async function run(work: () => Promise<unknown>) {
     setBusy(true);
