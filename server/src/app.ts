@@ -44,6 +44,8 @@ const Words = (max: number) => z.string().trim().min(1).max(max);
 
 export function createApp(store: Store, complete: Complete | null, voice: Voice | null = null, access: Access = {}, documents: Documents | null = null, extras: Extras | null = null, dubbing: Dubbing | null = null) {
   const app = express();
+  // Ahead of the origin and sign-in checks: agent workspaces call it from their own address, and it holds only the sample family.
+  connectorRoutes(app);
   // Only the web app may call this API: on this computer, or at the deployed address.
   app.use((req, res, next) => {
     const origin = req.headers.origin;
@@ -52,7 +54,6 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
     if (origin && origin !== access.origin && origin !== render && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return void res.status(403).json({ error: "Origin not allowed." });
     next();
   });
-  connectorRoutes(app); // before sign-in: it holds only the sample family
   addSignIn(app, access);
   /** The signed-in family's own data. Without accounts, the one store this app was given. */
   const data = (res: express.Response): Store => res.locals.store ?? store;

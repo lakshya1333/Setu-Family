@@ -20,6 +20,10 @@ test("the connector serves only the sample family, without sign-in and read-only
     assert.ok((await (await rpc({ id: 4, method: "tools/call", params: { name: "delete_everything" } })).json()).error);
     assert.equal((await fetch(`${url}/mcp`)).status, 405);
     assert.equal((await fetch(`${url}/items`)).status, 401);
+    // Another site's address is welcome at the connector and nowhere else.
+    const from = { Origin: "https://indus.sarvam.ai", "Content-Type": "application/json" };
+    assert.equal((await fetch(`${url}/mcp`, { method: "POST", headers: from, body: JSON.stringify({ jsonrpc: "2.0", id: 5, method: "ping" }) })).status, 200);
+    assert.equal((await fetch(`${url}/items`, { headers: from })).status, 403);
   } finally {
     server.close();
   }
