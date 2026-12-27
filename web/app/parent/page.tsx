@@ -1,5 +1,5 @@
 "use client";
-import { Camera, Loader2, Mic, Send, ShieldAlert, Square, Volume2 } from "lucide-react";
+import { Camera, Loader2, Mic, Send, ShieldAlert, Square, Volume2, Users } from "lucide-react";
 import { motion, MotionConfig } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -53,12 +53,15 @@ export default function ParentPage() {
   const family = useFamily();
   const speaker = useSpeaker();
   const t = STRINGS[language];
-  const guest = useSession()?.guest;
+  const session = useSession();
+  const guest = session?.guest;
+  const preferred = session?.user?.language;
 
+  // A choice made on this device wins; otherwise the language chosen with the account.
   useEffect(() => {
-    const saved = localStorage.getItem("setu-language");
+    const saved = localStorage.getItem("setu-language") ?? preferred;
     if (saved && saved in STRINGS) setLanguage(saved as Language);
-  }, []);
+  }, [preferred]);
 
   const fail = (e: unknown) => setError((e as Error).message);
   const say = (text: string) => speaker.play(text, language).catch(fail);
@@ -132,6 +135,7 @@ export default function ParentPage() {
     <main lang={language === "od-IN" ? "or" : language.slice(0, 2)} className="mx-auto min-h-dvh max-w-md px-5 pt-5 pb-32 text-lg">
       <header className="flex items-center justify-between gap-3">
         <Link href="/" aria-label="Child dashboard" className="flex items-center gap-2 font-serif text-2xl"><Mark className="w-8 text-clay" />{t.greeting}</Link>
+        {session?.signedIn && <Link href="/family" aria-label="Family and account" className="ml-auto grid size-12 shrink-0 place-items-center rounded-xl border border-line"><Users size={20} /></Link>}
         <select aria-label="Language" value={language} disabled={recorder.recording || busy} onChange={(e) => { const code = e.target.value as Language; speaker.stop(); setLanguage(code); setAsk({ step: "idle" }); localStorage.setItem("setu-language", code); }} className="min-h-12 rounded-xl border border-line bg-cream px-3 text-lg">
           {(Object.keys(STRINGS) as Language[]).map((code) => <option key={code} value={code}>{STRINGS[code].label}</option>)}
         </select>

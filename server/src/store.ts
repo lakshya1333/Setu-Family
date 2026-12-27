@@ -83,8 +83,8 @@ export function fileStore(file: string): Store {
   };
 }
 
-export async function postgresStore(url: string): Promise<Store> {
-  const pool = new pg.Pool({ connectionString: url });
+/** Each family's rows carry its id, and every query names it. Rows from before accounts stay under "legacy". */
+export async function postgresStores(pool: pg.Pool): Promise<(familyId: string) => Store> {
   await pool.query(`create table if not exists items (
     id uuid primary key, fingerprint text unique not null, data jsonb not null, created_at timestamptz default now())`);
   // Supabase exposes public tables over its REST API; row level security with no policy closes that door.
@@ -92,35 +92,40 @@ export async function postgresStore(url: string): Promise<Store> {
   await pool.query(`create table if not exists docs (
     id uuid primary key, kind text not null, data jsonb not null, created_at timestamptz default now())`);
   await pool.query("alter table docs enable row level security");
-  return {
+  await pool.query("alter table items add column if not exists family_id text not null default 'legacy'");
+  await pool.query("alter table docs add column if not exists family_id text not null default 'legacy'");
+  await pool.query("create index if not exists items_family on items (family_id)");
+  await pool.query("create index if not exists docs_family on docs (family_id, kind)");
+  return (familyId) => ({
     kind: "postgres",
     async list() {
-      return (await pool.query("select data from items order by created_at")).rows.map((r) => r.data as Item);
+      return (await pool.query("select data from items where family_id = $1 order by created_at", [familyId])).rows.map((r) => r.data as Item);
     },
     async add(items) {
       let added = 0;
       for (const i of items) {
-        const res = await pool.query("insert into items (id, fingerprint, data) values ($1,$2,$3) on conflict do nothing", [i.id, fingerprint(i), i]);
+        // Ids and fingerprints are per family: two families may import the same chat.
+        const res = await pool.query("insert into items (id, fingerprint, data, family_id) values ($1,$2,$3,$4) on conflict do nothing", [i.id, `${familyId}|${fingerprint(i)}`, i, familyId]);
         added += res.rowCount ?? 0;
       }
       return added;
     },
     async update(id, patch) {
-      const res = await pool.query("update items set data = data || $2::jsonb where id = $1 returning data", [id, patch]);
+      const res = await pool.query("update items set data = data || $2::jsonb where id = $1 and family_id = $3 returning data", [id, patch, familyId]);
       return (res.rows[0]?.data as Item) ?? null;
     },
     async docs<T extends { id: string }>(kind: DocKind) {
-      return (await pool.query("select data from docs where kind = $1 order by created_at", [kind])).rows.map((r) => r.data as T);
+      return (await pool.query("select data from docs where family_id = $1 and kind = $2 order by created_at", [familyId, kind])).rows.map((r) => r.data as T);
     },
     async putDoc(kind, doc) {
-      await pool.query("insert into docs (id, kind, data) values ($1,$2,$3) on conflict (id) do update set data = excluded.data", [doc.id, kind, doc]);
+      await pool.query("insert into docs (id, kind, data, family_id) values ($1,$2,$3,$4) on conflict (id) do update set data = excluded.data where docs.family_id = excluded.family_id", [doc.id, kind, doc, familyId]);
     },
     async removeDoc(kind, id) {
-      await pool.query("delete from docs where kind = $1 and id = $2", [kind, id]);
+      await pool.query("delete from docs where family_id = $1 and kind = $2 and id = $3", [familyId, kind, id]);
     },
     async clear() {
-      await pool.query("delete from docs");
-      await pool.query("delete from items");
+      await pool.query("delete from docs where family_id = $1", [familyId]);
+      await pool.query("delete from items where family_id = $1", [familyId]);
     },
-  };
+  });
 }

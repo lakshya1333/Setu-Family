@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import { createApp } from "../src/app.js";
+import { fileRecords } from "../src/records.js";
 import { sampleStore } from "../src/sample.js";
 import { fileStore } from "../src/store.js";
 
@@ -18,7 +19,8 @@ test("demo visitors see only the sample family and can change nothing", async ()
   const complete = async (_s: string, user: string) => (sent.push(user), { items: [], found: false });
   const voice = { transcribe: async () => "namaste", speak: async () => "UklGRg==" };
   const guest = { app: createApp(sampleStore(), complete, voice), chat, dailyLimit: 25 };
-  const server = createApp(real, complete, voice, { passcode: "sample-family-2026", guest }).listen(0);
+  const accounts = { records: fileRecords(path.join(dir, "accounts.json")), families: () => real };
+  const server = createApp(real, complete, voice, { accounts, guest }).listen(0);
   const url = `http://127.0.0.1:${(server.address() as { port: number }).port}/api`;
   const post = (p: string, body: unknown, method = "POST") => fetch(url + p, { method, headers: json, body: JSON.stringify(body) });
   try {

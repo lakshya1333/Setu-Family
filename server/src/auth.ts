@@ -1,24 +1,22 @@
 /**
- * One shared family passcode for one family's deployment. It is compared on the server and never stored;
- * the browser only holds a signed, expiring, HttpOnly cookie.
+ * Decides who is asking before any data route runs. A signed-in family member gets their own family's store;
+ * a visitor gets the read-only public demo, or nothing.
  */
-import { createHmac, scryptSync, timingSafeEqual } from "node:crypto";
-import express, { type Express, type Request, type RequestHandler } from "express";
-import { z } from "zod";
+import express, { type Express, type RequestHandler } from "express";
+import { accountRoutes, type Accounts } from "./accounts.js";
 
 export type Access = {
-  passcode?: string;
+  accounts?: Accounts;
   origin?: string;
-  dailyLimit?: number;
+  /** Sarvam credit allowance per day: for each family, and for all families together. */
+  familyLimit?: number;
+  totalLimit?: number;
+  signupsPerDay?: number;
   /** Public demo: answers visitors who have not signed in, from sample data only. */
   guest?: { app: Express; chat: string; dailyLimit?: number };
 };
 
-const COOKIE = "setu_session";
-const DAYS = 30;
-const WINDOW = 15 * 60_000;
-const MAX_WRONG = 20;
-const NOT_SAVED = "This is the public demo, so nothing is saved. Sign in with the family passcode to make changes.";
+const NOT_SAVED = "This is the public demo, so nothing is saved. Create your own family to make changes.";
 /** All a visitor may call. Everything else is refused before it reaches any data. */
 const GUEST = new Set(["GET /api/items", "GET /api/guides", "GET /api/requests", "POST /api/transcribe", "POST /api/ask", "POST /api/speak", "POST /api/read", "POST /api/dictate", "POST /api/suggest", "POST /api/imports/preview", "POST /api/imports/extract"]);
 const GUEST_PER_MINUTE = 40;
@@ -38,44 +36,15 @@ function allowance(limit: number) {
     return true;
   };
 }
-const LIMIT_REACHED = "Today's Sarvam limit for this site is used up. It resets at 5:30 am IST.";
+const LIMIT_REACHED = "Today's Sarvam limit is used up. It resets at 5:30 am IST.";
 
-export function addSignIn(app: Express, { passcode, origin, dailyLimit = 300, guest }: Access) {
-  if (!passcode) {
-    app.get("/api/session", (_req, res) => void res.json({ required: false, signedIn: true, demo: false }));
-    return;
-  }
-  const key = scryptSync(passcode, "setu-family-session", 32);
-  const sign = (expires: string) => createHmac("sha256", key).update(expires).digest("base64url");
-  const same = (a: Buffer, b: Buffer) => a.length === b.length && timingSafeEqual(a, b);
-  const signedIn = (req: Request) => {
-    const token = req.headers.cookie?.match(new RegExp(`(?:^|;\\s*)${COOKIE}=([^;]+)`))?.[1] ?? "";
-    const [expires = "", mac = ""] = token.split(".");
-    return +expires > Date.now() && same(Buffer.from(mac), Buffer.from(sign(expires)));
-  };
-  const cookie = (value: string, seconds: number) =>
-    `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${seconds}${origin?.startsWith("https:") ? "; Secure" : ""}`;
+export function addSignIn(app: Express, { accounts, origin, familyLimit = 150, totalLimit = 600, signupsPerDay, guest }: Access) {
+  // No accounts: the app behind the public demo, and tests of single routes. Never listens on its own.
+  if (!accounts) return;
+  const { current } = accountRoutes(app, accounts, { origin, demo: !!guest, signupsPerDay });
 
-  let wrong: number[] = [];
-  app.get("/api/session", (req, res) => void res.json({ required: true, signedIn: signedIn(req), demo: !!guest }));
-  app.post("/api/session", express.json({ limit: "2kb" }), (req, res) => {
-    const given = z.object({ passcode: z.string().max(200) }).safeParse(req.body);
-    wrong = wrong.filter((t) => t > Date.now() - WINDOW);
-    if (wrong.length >= MAX_WRONG) return void res.status(429).json({ error: "Too many wrong tries. Wait 15 minutes, then try again." });
-    if (!given.success || !same(scryptSync(given.data.passcode, "setu-family-session", 32), key)) {
-      wrong.push(Date.now());
-      return void res.status(401).json({ error: "That passcode is not right." });
-    }
-    const expires = String(Date.now() + DAYS * 86_400_000);
-    res.setHeader("Set-Cookie", cookie(`${expires}.${sign(expires)}`, DAYS * 86_400));
-    res.json({ required: true, signedIn: true, demo: !!guest });
-  });
-  app.delete("/api/session", (_req, res) => {
-    res.setHeader("Set-Cookie", cookie("", 0));
-    res.status(204).end();
-  });
-
-  const family = allowance(dailyLimit);
+  const total = allowance(totalLimit);
+  const perFamily = new Map<string, ReturnType<typeof allowance>>();
   const visitors = allowance(guest?.dailyLimit ?? 200);
   let recent: { at: number; cost: number }[] = [];
   const json = express.json({ limit: "8kb" });
@@ -109,16 +78,27 @@ export function addSignIn(app: Express, { passcode, origin, dailyLimit = 300, gu
     });
   };
 
-  app.use((req, res, next) => {
+  app.use(async (req, res, next) => {
     // Routes match regardless of case or a trailing slash, so compare the same way.
     const route = req.path.toLowerCase().replace(/\/+$/, "");
     if (route === "/api/health") return next();
     const cost = req.method === "POST" ? (COSTS[route] ?? 0) : 0;
-    if (!signedIn(req)) {
+    // Answers depend on who is asking, so no cache may keep them.
+    res.setHeader("Cache-Control", "no-store");
+    const user = await current(req);
+    if (!user) {
       if (guest) return void forGuest(route, cost)(req, res, next);
-      return void res.status(401).json({ error: "Sign in with your family passcode." });
+      return void res.status(401).json({ error: "Sign in first." });
     }
-    if (cost && !family(cost)) return void res.status(429).json({ error: LIMIT_REACHED });
+    if (user.role !== "owner" && user.role !== "member") return void res.status(403).json({ error: "Create or join a family first.", noFamily: true });
+    if (route === "/api/items" && req.method === "DELETE" && user.role !== "owner") return void res.status(403).json({ error: "Only the family owner can delete all saved data." });
+    if (cost) {
+      let mine = perFamily.get(user.familyId);
+      if (!mine) perFamily.set(user.familyId, (mine = allowance(familyLimit)));
+      if (!mine(cost) || !total(cost)) return void res.status(429).json({ error: LIMIT_REACHED });
+    }
+    res.locals.store = accounts.families(user.familyId);
+    res.locals.user = user;
     next();
   });
 }

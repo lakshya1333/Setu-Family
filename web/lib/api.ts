@@ -1,10 +1,12 @@
+import { afterIntro } from "./intro-gate";
 import type { Item } from "./types";
 
-const OFFLINE = "Cannot reach the Setu server. Check that `npm run dev` is still running, then retry.";
+const OFFLINE = "Cannot reach the Setu server. Check your connection, then retry.";
 
-/** A signed-out reply sends the browser to the sign-in page, then back. */
+/** A signed-out reply sends the browser to the sign-in page, then back. Someone here for the first time gets the welcome page. */
 export function needsSignIn(res: Response, path: string) {
-  if (res.status === 401 && path !== "/session") window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+  if (res.status !== 401 || path === "/session" || path === "/recover") return;
+  afterIntro((firstVisit) => window.location.assign(firstVisit ? "/register" : `/login?next=${encodeURIComponent(window.location.pathname)}`));
 }
 
 export async function api<T>(path: string, method = "GET", body?: unknown): Promise<T> {
@@ -15,7 +17,11 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
     throw new Error(OFFLINE);
   }
   needsSignIn(res, path);
-  if (!res.ok) throw new Error((await res.json().catch(() => null))?.error ?? OFFLINE);
+  if (!res.ok) {
+    const problem = await res.json().catch(() => null);
+    if (problem?.noFamily) afterIntro(() => window.location.assign("/family"));
+    throw new Error(problem?.error ?? OFFLINE);
+  }
   return res.status === 204 ? (undefined as T) : res.json();
 }
 

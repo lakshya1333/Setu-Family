@@ -2,6 +2,7 @@ import express, { type ErrorRequestHandler } from "express";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { answerFromGuides } from "./assistant.js";
+import type { User } from "./accounts.js";
 import { addSignIn, type Access } from "./auth.js";
 import { extract } from "./extract.js";
 import type { Dubbing } from "./dub.js";
@@ -49,6 +50,9 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
     next();
   });
   addSignIn(app, access);
+  /** The signed-in family's own data. Without accounts, the one store this app was given. */
+  const data = (res: express.Response): Store => res.locals.store ?? store;
+  const viewer = (res: express.Response) => res.locals.user as User | undefined;
   app.use(express.json({ limit: "3mb" }));
 
   app.get("/api/health", (_req, res) => void res.json({ sarvam: !!complete, storage: store.kind }));
@@ -92,11 +96,15 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
     res.end();
   });
 
-  app.get("/api/items", async (_req, res) => void res.json(await store.list()));
+  // "mine" means: sent or promised by whoever is looking, not by whichever relative imported it.
+  app.get("/api/items", async (_req, res) => {
+    const me = viewer(res)?.id;
+    res.json((await data(res).list()).map(({ savedBy, ...i }) => (savedBy && savedBy !== me ? { ...i, mine: false } : i)));
+  });
 
   app.post("/api/items", async (req, res) => {
     const { items } = z.object({ items: z.array(Item).max(500) }).parse(req.body);
-    res.json({ added: await store.add(items) });
+    res.json({ added: await data(res).add(items.map((i) => ({ ...i, savedBy: viewer(res)?.id }))) });
   });
 
   app.patch("/api/items/:id", async (req, res) => {
@@ -106,35 +114,35 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
       .partial()
       .strict()
       .parse(req.body);
-    const item = await store.update(id, patch);
+    const item = await data(res).update(id, patch);
     if (!item) return void res.status(404).json({ error: "That item no longer exists." });
     res.json(item);
   });
 
   app.delete("/api/items", async (_req, res) => {
-    await store.clear();
+    await data(res).clear();
     res.status(204).end();
   });
 
-  app.get("/api/guides", async (_req, res) => void res.json(await store.docs<Guide>("guide")));
+  app.get("/api/guides", async (_req, res) => void res.json(await data(res).docs<Guide>("guide")));
 
-  const saveGuide = async (title: string, body: string) => {
+  const saveGuide = async (to: Store, title: string, body: string) => {
     const guide: Guide = { id: randomUUID(), title: redact(title).text, body: redact(body).text, updatedAt: new Date().toISOString() };
-    await store.putDoc("guide", guide);
+    await to.putDoc("guide", guide);
     return guide;
   };
 
   app.post("/api/guides", async (req, res) => {
     const { title, body } = z.object({ title: Words(200), body: Words(3000) }).parse(req.body);
-    res.json(await saveGuide(title, body));
+    res.json(await saveGuide(data(res), title, body));
   });
 
   app.delete("/api/guides/:id", async (req, res) => {
-    await store.removeDoc("guide", z.string().uuid().parse(req.params.id));
+    await data(res).removeDoc("guide", z.string().uuid().parse(req.params.id));
     res.status(204).end();
   });
 
-  app.get("/api/requests", async (_req, res) => void res.json(await store.docs<HelpRequest>("request")));
+  app.get("/api/requests", async (_req, res) => void res.json(await data(res).docs<HelpRequest>("request")));
 
   app.post("/api/requests", async (req, res) => {
     const { question, language } = z.object({ question: Words(500), language: Lang }).parse(req.body);
@@ -142,15 +150,15 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
     // An English copy for the child. A failed translation must not lose the parent's question.
     let english = "";
     if (documents && language !== "en-IN") english = await documents.translate(clean, language, "en-IN").catch(() => "");
-    const request: HelpRequest = { id: randomUUID(), question: clean, english, language, status: "open", answer: "", createdAt: new Date().toISOString() };
-    await store.putDoc("request", request);
+    const request: HelpRequest = { id: randomUUID(), question: clean, english, language, status: "open", answer: "", from: viewer(res)?.name, createdAt: new Date().toISOString() };
+    await data(res).putDoc("request", request);
     res.json(request);
   });
 
   // The child's reply answers the request and becomes a guide, so the next ask is answered at once.
   app.post("/api/requests/:id/answer", async (req, res) => {
     const { answer, fromEnglish } = z.object({ answer: Words(3000), fromEnglish: z.boolean().default(false) }).parse(req.body);
-    const request = (await store.docs<HelpRequest>("request")).find((r) => r.id === req.params.id);
+    const request = (await data(res).docs<HelpRequest>("request")).find((r) => r.id === req.params.id);
     if (!request) return void res.status(404).json({ error: "That question no longer exists." });
     if (request.status === "answered") return void res.status(409).json({ error: "That question is already answered." });
     let reply = answer;
@@ -158,14 +166,14 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
       if (!documents) return void res.status(503).json({ error: NO_KEY });
       reply = await documents.translate(redact(answer).text, "en-IN", request.language as Language);
     }
-    const guide = await saveGuide(request.question, reply);
+    const guide = await saveGuide(data(res), request.question, reply);
     const done: HelpRequest = { ...request, status: "answered", answer: guide.body };
-    await store.putDoc("request", done);
+    await data(res).putDoc("request", done);
     res.json(done);
   });
 
   // Video messages: family only. The public demo cannot reach these routes.
-  app.get("/api/messages", async (_req, res) => void res.json(await store.docs<VideoMessage>("message")));
+  app.get("/api/messages", async (_req, res) => void res.json(await data(res).docs<VideoMessage>("message")));
 
   app.post("/api/messages", express.raw({ type: ["video/mp4", "video/quicktime", "video/webm"], limit: "60mb" }), async (req, res) => {
     const language = Lang.parse(req.query.language);
@@ -173,19 +181,19 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
     if (!Buffer.isBuffer(req.body) || !req.body.length) return void res.status(400).json({ error: "Choose an MP4, MOV or WebM video." });
     const jobId = await dubbing.start(req.body, req.headers["content-type"]!.split(";")[0], language);
     const message: VideoMessage = { id: randomUUID(), jobId, language, createdAt: new Date().toISOString() };
-    await store.putDoc("message", message);
+    await data(res).putDoc("message", message);
     res.json(message);
   });
 
   app.get("/api/messages/:id", async (req, res) => {
-    const message = (await store.docs<VideoMessage>("message")).find((m) => m.id === req.params.id);
+    const message = (await data(res).docs<VideoMessage>("message")).find((m) => m.id === req.params.id);
     if (!message) return void res.status(404).json({ error: "That message no longer exists." });
     if (!dubbing) return void res.status(503).json({ error: NO_KEY });
     res.json(await dubbing.status(message.jobId));
   });
 
   app.delete("/api/messages/:id", async (req, res) => {
-    await store.removeDoc("message", z.string().uuid().parse(req.params.id));
+    await data(res).removeDoc("message", z.string().uuid().parse(req.params.id));
     res.status(204).end();
   });
 
@@ -214,7 +222,7 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
     const { question, language } = z.object({ question: Words(500), language: Lang }).parse(req.body);
     if (!complete) return void res.status(503).json({ error: NO_KEY });
     const clean = redact(question).text;
-    const [answer, warning] = await Promise.all([answerFromGuides(clean, language, await store.docs<Guide>("guide"), complete), extras?.risky(clean) ?? false]);
+    const [answer, warning] = await Promise.all([answerFromGuides(clean, language, await data(res).docs<Guide>("guide"), complete), extras?.risky(clean) ?? false]);
     res.json({ ...answer, warning });
   });
 
@@ -240,9 +248,20 @@ export function createApp(store: Store, complete: Complete | null, voice: Voice 
     res.json({ audio: await voice.speak(text, language) });
   });
 
+  // Everything the family has saved, to take elsewhere.
+  app.get("/api/export", async (_req, res) => {
+    const [items, guides, requests] = await Promise.all([data(res).list(), data(res).docs<Guide>("guide"), data(res).docs<HelpRequest>("request")]);
+    res.setHeader("Content-Disposition", 'attachment; filename="setu-family-data.json"');
+    res.json({ exportedAt: new Date().toISOString(), items: items.map(({ savedBy, ...i }) => i), guides, requests });
+  });
+
   const onError: ErrorRequestHandler = (err, _req, res, _next) => {
     if (err instanceof SarvamError) return void res.status(502).json({ error: err.message });
-    if (err instanceof z.ZodError) return void res.status(400).json({ error: "The request was not in the expected format." });
+    if (err instanceof z.ZodError) {
+      // Messages written for people are shown; the rest are about the request's shape.
+      const said = err.issues.find((i) => /^(Use|Enter) /.test(i.message))?.message;
+      return void res.status(400).json({ error: said ?? "The request was not in the expected format." });
+    }
     if (err?.type === "entity.too.large") return void res.status(413).json({ error: "That upload is too large." });
     console.error(err instanceof Error ? err.message : err);
     res.status(500).json({ error: "Something went wrong on the server. Retry, and check the terminal if it continues." });

@@ -29,6 +29,8 @@ export type Item = {
   mine?: boolean;
   /** Hand-written sample result, not produced by Sarvam. */
   demo?: boolean;
+  /** Who saved it, so "mine" is true only for that person. */
+  savedBy?: string;
 };
 
 export type Guide = { id: string; title: string; body: string; updatedAt: string };
@@ -44,5 +46,7 @@ export type HelpRequest = {
   language: string;
   status: "open" | "answered";
   answer: string;
+  /** Name of the family member who asked. */
+  from?: string;
   createdAt: string;
 };

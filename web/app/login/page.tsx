@@ -1,25 +1,32 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
-import { Mark } from "@/components/shell";
+import { AuthCard, Field } from "@/components/auth-card";
 import { Button, ErrorNote } from "@/components/ui";
 import { api } from "@/lib/api";
-import { useSession } from "@/lib/session";
+import { homeFor, useSession, type Session } from "@/lib/session";
+
+/** Only paths on this site: "//elsewhere.com" is another site. */
+const goTo = (session: Session) => {
+  const next = new URLSearchParams(window.location.search).get("next");
+  window.location.assign(next && next !== "/" && /^\/(?![/\\])/.test(next) ? next : homeFor(session));
+};
 
 export default function Login() {
-  const [passcode, setPasscode] = useState("");
+  const [forgot, setForgot] = useState(false);
+  const [login, setLogin] = useState("");
+  const [password, setPassword] = useState("");
+  const [recoveryCode, setRecoveryCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const demo = useSession()?.demo;
 
-  async function signIn(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
     try {
-      await api("/session", "POST", { passcode });
-      const next = new URLSearchParams(window.location.search).get("next") ?? "/";
-      // Only paths on this site: "//elsewhere.com" is another site.
-      window.location.assign(/^\/(?![/\\])/.test(next) ? next : "/");
+      goTo(await api<Session>(forgot ? "/recover" : "/session", "POST", forgot ? { login, recoveryCode, password } : { login, password }));
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
@@ -27,17 +34,17 @@ export default function Login() {
   }
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-navy px-5 py-10">
-      <form onSubmit={signIn} className="w-full max-w-sm rounded-2xl bg-ivory p-7">
-        <Mark className="w-12 text-clay" />
-        <h1 className="mt-3 font-serif text-4xl">SetuFamily</h1>
-        <p lang="hi" className="mt-1 text-muted">परिवार का पासकोड डालिए</p>
-        <label htmlFor="passcode" className="mt-6 block text-sm font-medium">Family passcode</label>
-        <input id="passcode" type="password" required autoFocus autoComplete="current-password" value={passcode} onChange={(e) => setPasscode(e.target.value)} className="mt-1.5 min-h-12 w-full rounded-lg border border-line bg-white px-3 text-lg" />
+    <AuthCard title={forgot ? "New password" : "SetuFamily"} hindi={forgot ? "रिकवरी कोड डालिए" : "अपने परिवार में आइए"}>
+      <form onSubmit={submit}>
+        <Field label="Email or mobile number" required autoFocus autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} />
+        {forgot && <Field label="Recovery code" required autoComplete="off" value={recoveryCode} onChange={(e) => setRecoveryCode(e.target.value)} hint="The code you made under Family and account. Without one, a password cannot be reset yet." />}
+        <Field label={forgot ? "New password" : "Password"} type="password" required minLength={forgot ? 8 : undefined} autoComplete={forgot ? "new-password" : "current-password"} value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && <div className="mt-3"><ErrorNote message={error} /></div>}
-        <Button type="submit" disabled={busy || !passcode} className="mt-4 min-h-12 w-full">{busy ? "Checking…" : "Sign in"}</Button>
-        {demo && <a href="/" className="mt-4 block text-center text-sm font-medium underline">Try the demo without a passcode</a>}
+        <Button type="submit" disabled={busy} className="mt-4 min-h-12 w-full">{busy ? "Checking…" : forgot ? "Set new password" : "Sign in"}</Button>
       </form>
-    </main>
+      <button type="button" className="mt-3 block w-full text-center text-sm underline" onClick={() => { setForgot(!forgot); setError(""); setPassword(""); }}>{forgot ? "Back to sign in" : "Forgot your password?"}</button>
+      <Link href="/register" className="mt-5 flex min-h-12 items-center justify-center rounded-lg border border-line text-sm font-medium">New here? Create your account</Link>
+      {demo && <a href="/" className="mt-3 block text-center text-sm font-medium underline">Try the demo without an account</a>}
+    </AuthCard>
   );
 }

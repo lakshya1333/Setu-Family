@@ -44,13 +44,12 @@ export default function ImportPage() {
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [note, setNote] = useState("");
-  const [canSignOut, setCanSignOut] = useState(false);
   const abort = useRef<AbortController | null>(null);
-  const guest = useSession()?.guest;
+  const session = useSession();
+  const guest = session?.guest;
 
   useEffect(() => {
     api<{ sarvam: boolean }>("/health").then((h) => setConnected(h.sarvam)).catch((e) => setError(e.message));
-    api<{ required: boolean }>("/session").then((s) => setCanSignOut(s.required)).catch(() => {});
     return () => abort.current?.abort();
   }, []);
 
@@ -184,7 +183,7 @@ export default function ImportPage() {
           <motion.div key="choose" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             {guest ? (
               <div className="rounded-2xl border border-line p-6">
-                <p className="mb-4 max-w-md text-[15px]">Try it on an invented family&apos;s chat. Sarvam reads it live. With the family passcode you can upload your own.</p>
+                <p className="mb-4 max-w-md text-[15px]">Try it on an invented family&apos;s chat. Sarvam reads it live. Create your own family to upload your own chat.</p>
                 <Button onClick={chooseSample}>Read the sample family chat</Button>
               </div>
             ) : (
@@ -203,16 +202,14 @@ export default function ImportPage() {
             )}
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Button variant="secondary" onClick={showSample}>See sample results</Button>
-              {guest ? null : confirmDelete ? (
+              {session?.user?.role !== "owner" ? null : confirmDelete ? (
                 <span className="flex flex-wrap items-center gap-2 text-sm sm:ml-auto">Delete all items, guides and questions for good?<Button size="sm" onClick={deleteAll}>Delete all</Button><Button size="sm" variant="ghost" onClick={() => setConfirmDelete(false)}>Keep</Button></span>
               ) : (
                 <Button variant="danger" className="sm:ml-auto" onClick={() => setConfirmDelete(true)}>Delete saved data</Button>
               )}
             </div>
             {note && <p role="status" className="mt-3 text-sm">{note}</p>}
-            {canSignOut && !guest && (
-              <Button variant="ghost" size="sm" className="mt-3 -ml-3" onClick={() => api("/session", "DELETE").then(() => window.location.assign("/login")).catch((e) => setError(e.message))}>Sign out of this device</Button>
-            )}
+            {!guest && <p className="mt-3 text-sm text-muted">Everyone in your family can see what you save here.</p>}
           </motion.div>
         )}
 

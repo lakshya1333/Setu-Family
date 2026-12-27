@@ -46,6 +46,7 @@ export default function GuidesPage() {
           <h2 className="font-serif text-2xl">{open.length === 1 ? "A question for you" : `${open.length} questions for you`}</h2>
           {open.map((r) => (
             <form key={r.id} className="border-b border-line py-4" onSubmit={(e) => { e.preventDefault(); run(() => api(`/requests/${r.id}/answer`, "POST", { answer: replies[r.id], fromEnglish: r.language !== "en-IN" && !inParentLanguage[r.id] })); }}>
+              {r.from && <p className="text-sm font-semibold text-clay">{r.from} asked</p>}
               <label htmlFor={r.id} className="block text-lg font-medium">“{r.question}”</label>
               {r.english && <p className="mt-1 text-sm text-muted">In English: {r.english}</p>}
               {r.language !== "en-IN" && (

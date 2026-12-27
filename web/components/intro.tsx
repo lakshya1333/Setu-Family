@@ -3,6 +3,7 @@ import { Phone, Reply, Volume2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { introEnded, introStarted } from "@/lib/intro-gate";
 import { playIntroSound } from "@/lib/intro-sound";
 
 const SEEN = "setu-intro-seen";
@@ -41,6 +42,7 @@ export function Intro() {
   const [run, setRun] = useState(0);
   const stopSound = useRef(() => {});
   useEffect(() => () => stopSound.current(), []);
+  useEffect(() => () => introEnded(), []);
 
   useEffect(() => {
     if (run === 0) {
@@ -51,6 +53,7 @@ export function Intro() {
       }
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     }
+    introStarted(); // before any server reply can arrive
     const timers = SCENES.map(([scene, at]) => setTimeout(() => setStage(scene), at));
     timerIds.current = timers;
     return () => timers.forEach(clearTimeout);
@@ -63,6 +66,7 @@ export function Intro() {
       localStorage.setItem(SEEN, "1");
     } catch {}
     setStage("off");
+    introEnded();
   };
   useEffect(() => {
     if (stage === "off") return;

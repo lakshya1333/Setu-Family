@@ -2,7 +2,7 @@
 
 **Maa ki baat, chat mein khoye nahi.** No parent's message gets buried.
 
-**Live demo: https://setu-family.onrender.com** (no sign-in needed, made-up family)
+**Live demo: https://setu-family.onrender.com** (no account needed to look around, made-up family)
 
 Setu (सेतु, "bridge") helps children keep up with their parents, and helps parents get help in their own language.
 
@@ -13,6 +13,13 @@ Setu (सेतु, "bridge") helps children keep up with their parents, and hel
 | Family inbox | Parent screen | Before you call |
 | --- | --- | --- |
 | ![Inbox with two unanswered questions](docs/inbox.jpg) | ![Parent screen in Hindi with a large microphone](docs/parent.jpg) | ![List of things to talk about with Maa](docs/call.jpg) |
+
+## Your own family
+
+1. Choose **Start a family**, give it a name and create your sign-in.
+2. Send the invite link to your relatives, on WhatsApp or anywhere else.
+3. A relative opens the link, sees whose family it is and signs up.
+4. You **approve** them. Only then can they see anything, and their screen lets them in by itself.
 
 ## Try it in two minutes
 
@@ -37,6 +44,13 @@ The site runs on a free server, so the first visit after a quiet spell can take 
 - **Video messages.** Record up to 30 seconds. The parent watches it dubbed into their language, in your voice.
 - **Replies.** Get a suggested reply or speak your own, edit it, and copy it into your chat. Setu sends nothing.
 - **Family guides.** Write the steps for things at home once. The parent's assistant answers from them.
+
+### Accounts and privacy
+
+- Any number of families, each seeing only its own data.
+- Invite by link, owner approval for every new member, and links that expire after 7 days.
+- An optional one-time recovery code for a forgotten password.
+- Change your details, leave, delete your account, or download the family's data.
 
 ### For the parent
 
@@ -117,29 +131,34 @@ The microphone works on `localhost` or over HTTPS, so testing voice on a phone n
 | Name | Needed | Purpose |
 | --- | --- | --- |
 | `SARVAM_API_KEY` | Yes | All Sarvam calls |
-| `FAMILY_PASSCODE` | When deployed | Sign-in, at least 8 characters |
-| `DATABASE_URL` | No | PostgreSQL (for Supabase use the "Session pooler" string). Empty means a local file |
-| `PUBLIC_DEMO` | No | `on` lets visitors try a made-up family without the passcode |
-| `SARVAM_DAILY_LIMIT` | No | Daily Sarvam allowance on a deployed site (default 300) |
+| `DATABASE_URL` | When deployed | PostgreSQL (for Supabase use the "Session pooler" string). Empty means local files |
+| `PUBLIC_DEMO` | No | `on` lets visitors try a made-up family without an account |
+| `FAMILY_DAILY_LIMIT` | No | Daily Sarvam allowance for each family (default 150) |
+| `SARVAM_DAILY_LIMIT` | No | Daily Sarvam allowance for all families together (default 600) |
+| `DEMO_DAILY_LIMIT` | No | Daily Sarvam allowance for demo visitors (default 200) |
+| `SIGNUPS_PER_DAY` | No | Most new accounts in a day (default 100) |
 
 ## Deploy on Render
 
-The repository includes `render.yaml`. In Render choose **New**, **Blueprint**, pick your copy of this repository and fill in `SARVAM_API_KEY`, `FAMILY_PASSCODE` and `DATABASE_URL`. Without a database, saved data is lost on every restart.
+The repository includes `render.yaml`. In Render choose **New**, **Blueprint**, pick your copy of this repository and fill in `SARVAM_API_KEY` and `DATABASE_URL`. Without a database, accounts and saved data are lost on every restart. For a custom domain also set `APP_ORIGIN`.
 
 ## Privacy and safety
 
 - A chat is sent to Sarvam only after you press the button to send it. Items are saved only after you confirm them, and all data can be deleted.
 - Card numbers, Aadhaar numbers, OTPs, PINs and passwords are hidden from chat text before it is sent. This is pattern matching and can miss things.
-- A video message is sent to Sarvam, which clones the speaker's voice to dub it. Setu keeps only the job number. Removing a message in Setu does not delete Sarvam's copy. Family sign-in only, never in the public demo.
+- A video message is sent to Sarvam, which clones the speaker's voice to dub it. Setu keeps only the job number. Removing a message in Setu does not delete Sarvam's copy. Signed-in family members only, never in the public demo.
 - Recordings and photos are sent to Sarvam to be read, and Setu does not store them. A photo cannot be masked before Sarvam reads it, so do not photograph cards or passwords.
 - Phone numbers typed on the Call screen stay in that browser.
-- One deployment serves one family: everyone with the passcode sees the same data.
+- Passwords and recovery codes are stored only as salted scrypt hashes. Sessions are random tokens kept in an HttpOnly cookie and can be ended from the server. Repeated wrong tries are slowed down.
+- Every database query for family data names the family. A test signs up two families and checks that neither can read or change the other's data.
+- Data is not end-to-end encrypted: whoever runs the site can read the database.
+- Email addresses and mobile numbers are not verified, because no email or SMS service is connected.
 - Public demo visitors use a separate read-only store with invented data. They cannot save or delete, and have their own usage limits.
 
 ## Tests and accuracy
 
 ```bash
-npm test                  # parser, redaction, evidence, sign-in, demo and Sarvam client tests
+npm test                  # parser, redaction, evidence, accounts, family isolation, demo and Sarvam client tests
 npm run accuracy          # 37 hand-labelled messages used while tuning
 npm run accuracy:fresh    # 33 messages not used for tuning
 ```
@@ -157,6 +176,8 @@ Both sets are small, invented Hinglish and Hindi, written by the same authors as
 
 - Screen text in languages other than Hindi and English still needs a check by native speakers.
 - One import reads the latest 600 messages.
+- One account belongs to one family at a time.
+- Usage and sign-in limits are counted in memory, so they reset when the server restarts and assume one server.
 - A voice recording is at most about 28 seconds.
 
 ## Project layout
