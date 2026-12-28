@@ -10,7 +10,7 @@ import { Button, cn } from "./ui";
 
 export const KIND: Record<Item["type"], string> = { question: "Question", request: "Request", promise: "Promise", date: "Date", info: "Update" };
 
-export function ItemRow({ item, onPatch }: { item: Item; onPatch: (id: string, patch: Partial<Pick<Item, "status" | "dueDate">>) => void }) {
+export function ItemRow({ item, onPatch, answering }: { item: Item; answering?: boolean; onPatch: (id: string, patch: Partial<Pick<Item, "status" | "dueDate">>) => void }) {
   const [open, setOpen] = useState(false);
   const [moving, setMoving] = useState(false);
   const active = item.status === "open";
@@ -53,7 +53,7 @@ export function ItemRow({ item, onPatch }: { item: Item; onPatch: (id: string, p
         </Button>
       </div>
 
-      {active && !item.mine && (item.type === "question" || item.type === "request") && <ReplyDraft message={item.quote} />}
+      {active && !item.mine && (item.type === "question" || item.type === "request") && <ReplyDraft message={item.quote} open={answering} />}
 
       {moving && active && (
         <label className="mt-3 flex flex-wrap items-center gap-3 text-sm">

@@ -1,6 +1,6 @@
 "use client";
 import { Check, Copy, Loader2, Mic, PenLine, Square } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, needsSignIn } from "@/lib/api";
 import { useRecorder } from "@/lib/voice";
 import { Button, ErrorNote } from "./ui";
@@ -63,10 +63,20 @@ export function SuggestButton({ message, onText }: { message: string; onText: (t
 }
 
 /** Under an open question in the inbox. Setu sends nothing: the child copies the reply into their own chat. */
-export function ReplyDraft({ message }: { message: string }) {
+export function ReplyDraft({ message, open }: { message: string; open?: boolean }) {
+  const box = useRef<HTMLTextAreaElement>(null);
   const [draft, setDraft] = useState("");
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
+  // Waits a moment so the intro has left and the page can scroll again.
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(() => {
+      box.current?.focus({ preventScroll: true });
+      box.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [open]);
   const change = (text: string) => {
     setDraft(text);
     setCopied(false);
@@ -77,11 +87,11 @@ export function ReplyDraft({ message }: { message: string }) {
         <SuggestButton message={message} onText={change} />
         <DictateButton onText={(text) => change([draft, text].filter(Boolean).join(" "))} />
       </div>
-      {draft && (
+      {(draft || open) && (
         <>
-          <textarea value={draft} onChange={(e) => change(e.target.value)} rows={3} aria-label="Your reply" className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-[15px]" />
+          <textarea ref={box} placeholder="Type your reply" value={draft} onChange={(e) => change(e.target.value)} rows={3} aria-label="Your reply" className="w-full rounded-lg border border-line bg-white px-3 py-2.5 text-[15px]" />
           <div className="flex flex-wrap items-center gap-3">
-            <Button size="sm" onClick={() => navigator.clipboard.writeText(draft).then(() => setCopied(true), () => setError("Select the text and copy it."))}>
+            <Button size="sm" disabled={!draft} onClick={() => navigator.clipboard.writeText(draft).then(() => setCopied(true), () => setError("Select the text and copy it."))}>
               {copied ? <Check size={15} /> : <Copy size={15} />}{copied ? "Copied" : "Copy reply"}
             </Button>
             <span className="text-[13px] text-muted">Setu does not send it. Paste it into your chat.</span>

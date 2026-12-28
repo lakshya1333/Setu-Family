@@ -207,18 +207,26 @@ export default function ParentPage() {
                 <p className="mt-4 text-base text-muted">{t.from}: {ask.answer.guide.title}</p>
               </>
             ) : (
-              <p className="text-2xl">{ask.sent ? t.sent : t.unknown}</p>
+              <p className="text-2xl">{ask.sent && !guest ? t.sent : t.unknown}</p>
             )}
           </div>
           {ask.sent && ask.requestId && sent(family.data?.requests.find((r) => r.id === ask.requestId))}
+          {ask.sent && guest && (
+            <div role="status" className="rounded-3xl border-2 border-dashed border-amber p-4">
+              <p lang={language === "hi-IN" ? "hi" : "en"} className="text-lg">
+                {language === "hi-IN" ? "डेमो: असल में कुछ नहीं भेजा गया। अपने परिवार के साथ सवाल बच्चे को जाता है, और ऐसा दिखता है:" : "Demo: nothing was actually sent. With your own family, the question goes to your child and looks like this:"}
+              </p>
+              <Journey request={{ status: "open" }} t={t} />
+            </div>
+          )}
           {ask.answer.found && (
             <button type="button" className={cn(big, "bg-clay text-ivory")} disabled={speaker.state === "loading"} onClick={() => (speaker.state === "playing" ? speaker.stop() : say((ask.answer as { answer: string }).answer))}>
               {speaker.state === "loading" ? <Loader2 className="animate-spin" /> : speaker.state === "playing" ? <Square fill="currentColor" size={18} /> : <Volume2 />}
               {speaker.state === "playing" ? t.stop : t.play}
             </button>
           )}
-          {!ask.sent && !guest && (
-            <button type="button" disabled={sending} className={cn(big, ask.answer.found ? "border-2 border-line" : "bg-clay text-ivory")} onClick={() => sendToChild(ask.question)}>
+          {!ask.sent && (
+            <button type="button" disabled={sending} className={cn(big, ask.answer.found ? "border-2 border-line" : "bg-clay text-ivory")} onClick={() => (guest ? setAsk({ ...ask, sent: true }) : sendToChild(ask.question))}>
               <Send size={20} />{t.askChild}
             </button>
           )}

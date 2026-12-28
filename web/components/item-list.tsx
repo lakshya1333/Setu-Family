@@ -1,7 +1,8 @@
 "use client";
 import { AnimatePresence } from "motion/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { onReply } from "@/lib/intro-gate";
 import type { Item } from "@/lib/types";
 import type { useItems } from "@/lib/use-items";
 import { ItemRow } from "./item-row";
@@ -12,6 +13,19 @@ export type View = { id: string; label: string; empty: string; match: (i: Item) 
 export function ItemList({ views, state }: { views: View[]; state: ReturnType<typeof useItems> }) {
   const { items, error, load, patch } = state;
   const [chosen, setChosen] = useState<string | null>(null);
+  const [answering, setAnswering] = useState<string | null>(null);
+
+  // Opens the reply box on the oldest waiting question, once the inbox has loaded.
+  useEffect(() => {
+    const reply = views.find((v) => v.id === "reply");
+    if (!items || !reply) return;
+    return onReply(() => {
+      const first = items.filter(reply.match).sort((a, b) => a.source.at.localeCompare(b.source.at))[0];
+      if (!first) return;
+      setChosen(reply.id);
+      setAnswering(first.id);
+    });
+  }, [items, views]);
 
   if (!items) {
     if (error) return <ErrorNote message={error} onRetry={load} />;
@@ -45,7 +59,7 @@ export function ItemList({ views, state }: { views: View[]; state: ReturnType<ty
         ))}
       </div>
       {shown.length ? (
-        <ul key={view.id}><AnimatePresence initial={false}>{shown.map((i) => <ItemRow key={i.id} item={i} onPatch={patch} />)}</AnimatePresence></ul>
+        <ul key={view.id}><AnimatePresence initial={false}>{shown.map((i) => <ItemRow key={i.id} item={i} onPatch={patch} answering={i.id === answering} />)}</AnimatePresence></ul>
       ) : (
         <p className="border-y border-line py-10 text-muted">{view.empty}</p>
       )}

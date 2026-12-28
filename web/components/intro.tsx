@@ -3,7 +3,7 @@ import { Phone, Reply, Volume2 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { introEnded, introStarted } from "@/lib/intro-gate";
+import { askReply, introEnded, introStarted } from "@/lib/intro-gate";
 import { playIntroSound } from "@/lib/intro-sound";
 
 const SEEN = "setu-intro-seen";
@@ -155,7 +155,7 @@ export function Intro() {
                 <p className="text-sm font-semibold text-clay">Setu found it. Maa is waiting.</p>
                 <p className="mt-1 font-serif text-3xl">“Beta, dawai khatam ho gayi”</p>
                 <div className="mt-4 grid grid-cols-2 gap-2">
-                  <button type="button" onClick={close} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-navy font-semibold text-ivory"><Reply size={18} />Reply</button>
+                  <button type="button" onClick={() => { close(); askReply(); }} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-navy font-semibold text-ivory"><Reply size={18} />Reply</button>
                   <Link href="/call" onClick={close} className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-clay font-semibold text-ivory"><Phone size={18} />Call</Link>
                 </div>
               </div>
