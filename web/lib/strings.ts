@@ -14,6 +14,7 @@ export const STRINGS = {
     readPaper: "कागज़ या बिल पढ़वाइए", reading: "कागज़ पढ़ रहा हूँ। थोड़ा समय लगेगा", amount: "रकम", due: "आखिरी तारीख",
     warning: "सावधान! यह धोखा हो सकता है। OTP, PIN या पैसे मत भेजिए। पहले बच्चे से पूछिए।",
     childVideo: "बच्चे का वीडियो संदेश",
+    videos: "वीडियो", newVideo: "नया वीडियो आया है, देखिए", remove: "हटाइए", removeSure: "पक्का हटाने के लिए फिर दबाइए", noVideos: "अभी कोई वीडियो नहीं है।",
   },
   "bn-IN": {
     journeySent: "পাঠানো হয়েছে", journeySeen: "দেখেছে", journeyAnswered: "উত্তর এসেছে",
@@ -21,6 +22,7 @@ export const STRINGS = {
     readPaper: "কাগজ বা বিল পড়ান", reading: "কাগজ পড়া হচ্ছে। একটু সময় লাগবে", amount: "টাকার পরিমাণ", due: "শেষ তারিখ",
     warning: "সাবধান! এটি প্রতারণা হতে পারে। OTP, PIN বা টাকা দেবেন না। আগে সন্তানকে জিজ্ঞাসা করুন।",
     childVideo: "সন্তানের ভিডিও বার্তা",
+    videos: "ভিডিও", newVideo: "নতুন ভিডিও এসেছে, দেখুন", remove: "সরান", removeSure: "নিশ্চিত হলে আবার চাপুন", noVideos: "এখনও কোনো ভিডিও নেই।",
   },
   "ta-IN": {
     journeySent: "அனுப்பப்பட்டது", journeySeen: "பார்த்தார்", journeyAnswered: "பதில் வந்தது",
@@ -28,6 +30,7 @@ export const STRINGS = {
     readPaper: "காகிதம் அல்லது பில் படிக்கவும்", reading: "காகிதத்தைப் படிக்கிறேன். சிறிது நேரம் ஆகும்", amount: "தொகை", due: "கடைசி தேதி",
     warning: "கவனம்! இது மோசடியாக இருக்கலாம். OTP, PIN அல்லது பணம் அனுப்பாதீர்கள். முதலில் பிள்ளையிடம் கேளுங்கள்.",
     childVideo: "பிள்ளையின் வீடியோ செய்தி",
+    videos: "வீடியோ", newVideo: "புதிய வீடியோ வந்துள்ளது, பாருங்கள்", remove: "நீக்கு", removeSure: "நீக்க மீண்டும் அழுத்துங்கள்", noVideos: "இன்னும் வீடியோ இல்லை.",
   },
   "te-IN": {
     journeySent: "పంపారు", journeySeen: "చూశారు", journeyAnswered: "సమాధానం వచ్చింది",
@@ -35,6 +38,7 @@ export const STRINGS = {
     readPaper: "కాగితం లేదా బిల్లు చదివించండి", reading: "కాగితం చదువుతున్నాను. కొంచెం సమయం పడుతుంది", amount: "మొత్తం", due: "చివరి తేదీ",
     warning: "జాగ్రత్త! ఇది మోసం కావచ్చు. OTP, PIN లేదా డబ్బు పంపకండి. ముందు పిల్లలను అడగండి.",
     childVideo: "మీ బిడ్డ వీడియో సందేశం",
+    videos: "వీడియో", newVideo: "కొత్త వీడియో వచ్చింది, చూడండి", remove: "తొలగించండి", removeSure: "తొలగించడానికి మళ్లీ నొక్కండి", noVideos: "ఇంకా వీడియోలు లేవు.",
   },
   "mr-IN": {
     journeySent: "पाठवला", journeySeen: "पाहिला", journeyAnswered: "उत्तर आले",
@@ -42,6 +46,7 @@ export const STRINGS = {
     readPaper: "कागद किंवा बिल वाचून घ्या", reading: "कागद वाचत आहे. थोडा वेळ लागेल", amount: "रक्कम", due: "शेवटची तारीख",
     warning: "सावधान! ही फसवणूक असू शकते. OTP, PIN किंवा पैसे पाठवू नका. आधी मुलांना विचारा.",
     childVideo: "मुलाचा व्हिडिओ संदेश",
+    videos: "व्हिडिओ", newVideo: "नवीन व्हिडिओ आला आहे, पाहा", remove: "काढून टाका", removeSure: "काढण्यासाठी पुन्हा दाबा", noVideos: "अजून कोणताही व्हिडिओ नाही.",
   },
   "gu-IN": {
     journeySent: "મોકલ્યો", journeySeen: "જોયો", journeyAnswered: "જવાબ આવ્યો",
@@ -49,6 +54,7 @@ export const STRINGS = {
     readPaper: "કાગળ કે બિલ વંચાવો", reading: "કાગળ વાંચી રહ્યા છીએ. થોડો સમય લાગશે", amount: "રકમ", due: "છેલ્લી તારીખ",
     warning: "સાવધાન! આ છેતરપિંડી હોઈ શકે. OTP, PIN કે પૈસા મોકલશો નહીં. પહેલા બાળકને પૂછો.",
     childVideo: "બાળકનો વીડિયો સંદેશ",
+    videos: "વીડિયો", newVideo: "નવો વીડિયો આવ્યો છે, જુઓ", remove: "કાઢી નાખો", removeSure: "કાઢવા માટે ફરી દબાવો", noVideos: "હજી કોઈ વીડિયો નથી.",
   },
   "kn-IN": {
     journeySent: "ಕಳುಹಿಸಲಾಗಿದೆ", journeySeen: "ನೋಡಿದರು", journeyAnswered: "ಉತ್ತರ ಬಂದಿದೆ",
@@ -56,6 +62,7 @@ export const STRINGS = {
     readPaper: "ಕಾಗದ ಅಥವಾ ಬಿಲ್ ಓದಿಸಿ", reading: "ಕಾಗದ ಓದುತ್ತಿದ್ದೇನೆ. ಸ್ವಲ್ಪ ಸಮಯ ಬೇಕು", amount: "ಮೊತ್ತ", due: "ಕೊನೆಯ ದಿನಾಂಕ",
     warning: "ಎಚ್ಚರ! ಇದು ಮೋಸವಾಗಿರಬಹುದು. OTP, PIN ಅಥವಾ ಹಣ ಕಳುಹಿಸಬೇಡಿ. ಮೊದಲು ಮಕ್ಕಳನ್ನು ಕೇಳಿ.",
     childVideo: "ಮಗುವಿನ ವೀಡಿಯೊ ಸಂದೇಶ",
+    videos: "ವೀಡಿಯೊ", newVideo: "ಹೊಸ ವೀಡಿಯೊ ಬಂದಿದೆ, ನೋಡಿ", remove: "ತೆಗೆದುಹಾಕಿ", removeSure: "ತೆಗೆಯಲು ಮತ್ತೆ ಒತ್ತಿ", noVideos: "ಇನ್ನೂ ಯಾವುದೇ ವೀಡಿಯೊ ಇಲ್ಲ.",
   },
   "ml-IN": {
     journeySent: "അയച്ചു", journeySeen: "കണ്ടു", journeyAnswered: "ഉത്തരം വന്നു",
@@ -63,6 +70,7 @@ export const STRINGS = {
     readPaper: "കടലാസ് അല്ലെങ്കിൽ ബിൽ വായിപ്പിക്കൂ", reading: "കടലാസ് വായിക്കുന്നു. അല്പം സമയമെടുക്കും", amount: "തുക", due: "അവസാന തീയതി",
     warning: "ശ്രദ്ധിക്കൂ! ഇത് തട്ടിപ്പാകാം. OTP, PIN, പണം എന്നിവ അയയ്ക്കരുത്. ആദ്യം മക്കളോട് ചോദിക്കൂ.",
     childVideo: "മക്കളുടെ വീഡിയോ സന്ദേശം",
+    videos: "വീഡിയോ", newVideo: "പുതിയ വീഡിയോ വന്നു, കാണൂ", remove: "നീക്കം ചെയ്യൂ", removeSure: "നീക്കാൻ വീണ്ടും അമർത്തൂ", noVideos: "ഇതുവരെ വീഡിയോ ഒന്നുമില്ല.",
   },
   "pa-IN": {
     journeySent: "ਭੇਜ ਦਿੱਤਾ", journeySeen: "ਵੇਖ ਲਿਆ", journeyAnswered: "ਜਵਾਬ ਆਇਆ",
@@ -70,6 +78,7 @@ export const STRINGS = {
     readPaper: "ਕਾਗਜ਼ ਜਾਂ ਬਿੱਲ ਪੜ੍ਹਾਓ", reading: "ਕਾਗਜ਼ ਪੜ੍ਹ ਰਹੇ ਹਾਂ। ਥੋੜ੍ਹਾ ਸਮਾਂ ਲੱਗੇਗਾ", amount: "ਰਕਮ", due: "ਆਖਰੀ ਤਾਰੀਖ",
     warning: "ਸਾਵਧਾਨ! ਇਹ ਧੋਖਾ ਹੋ ਸਕਦਾ ਹੈ। OTP, PIN ਜਾਂ ਪੈਸੇ ਨਾ ਭੇਜੋ। ਪਹਿਲਾਂ ਬੱਚੇ ਨੂੰ ਪੁੱਛੋ।",
     childVideo: "ਬੱਚੇ ਦਾ ਵੀਡੀਓ ਸੁਨੇਹਾ",
+    videos: "ਵੀਡੀਓ", newVideo: "ਨਵੀਂ ਵੀਡੀਓ ਆਈ ਹੈ, ਵੇਖੋ", remove: "ਹਟਾਓ", removeSure: "ਹਟਾਉਣ ਲਈ ਫਿਰ ਦਬਾਓ", noVideos: "ਹਾਲੇ ਕੋਈ ਵੀਡੀਓ ਨਹੀਂ ਹੈ।",
   },
   "od-IN": {
     journeySent: "ପଠାଗଲା", journeySeen: "ଦେଖିଲେ", journeyAnswered: "ଉତ୍ତର ଆସିଲା",
@@ -77,6 +86,7 @@ export const STRINGS = {
     readPaper: "କାଗଜ କିମ୍ବା ବିଲ୍ ପଢ଼ାନ୍ତୁ", reading: "କାଗଜ ପଢ଼ୁଛି। ଟିକିଏ ସମୟ ଲାଗିବ", amount: "ଟଙ୍କା ପରିମାଣ", due: "ଶେଷ ତାରିଖ",
     warning: "ସାବଧାନ! ଏହା ଠକେଇ ହୋଇପାରେ। OTP, PIN କିମ୍ବା ଟଙ୍କା ପଠାନ୍ତୁ ନାହିଁ। ପ୍ରଥମେ ପିଲାଙ୍କୁ ପଚାରନ୍ତୁ।",
     childVideo: "ପିଲାଙ୍କ ଭିଡିଓ ବାର୍ତ୍ତା",
+    videos: "ଭିଡିଓ", newVideo: "ନୂଆ ଭିଡିଓ ଆସିଛି, ଦେଖନ୍ତୁ", remove: "ହଟାନ୍ତୁ", removeSure: "ହଟାଇବାକୁ ପୁଣି ଦବାନ୍ତୁ", noVideos: "ଏପର୍ଯ୍ୟନ୍ତ କୌଣସି ଭିଡିଓ ନାହିଁ।",
   },
   "en-IN": {
     journeySent: "Sent", journeySeen: "Seen", journeyAnswered: "Answered",
@@ -88,6 +98,7 @@ export const STRINGS = {
     readPaper: "Read a paper or bill", reading: "Reading the paper. This takes a little while", amount: "Amount", due: "Last date",
     warning: "Careful! This may be a fraud. Do not share an OTP or PIN, or send money. Ask your child first.",
     childVideo: "Video message from your child",
+    videos: "Videos", newVideo: "New video, watch it", remove: "Remove", removeSure: "Tap again to remove", noVideos: "No videos yet.",
   },
 } satisfies Record<Language, Record<string, string>>;
 

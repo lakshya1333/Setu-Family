@@ -11,7 +11,7 @@ const MAX_SECONDS = 30;
 const MAX_BYTES = 60_000_000;
 
 /** The messages, newest first, each checked until its video is ready. */
-function useVideos() {
+function useVideos(enabled = true) {
   const [list, setList] = useState<(VideoMessage & Partial<State>)[]>([]);
   const [error, setError] = useState("");
   const load = useCallback(async () => {
@@ -29,6 +29,7 @@ function useVideos() {
   }, []);
   const [round, setRound] = useState(0);
   useEffect(() => {
+    if (!enabled) return;
     let timer: ReturnType<typeof setTimeout>;
     let gone = false;
     const check = async () => {
@@ -40,7 +41,7 @@ function useVideos() {
       gone = true;
       clearTimeout(timer);
     };
-  }, [load, round]);
+  }, [load, round, enabled]);
   return { list, error, refresh: () => setRound((r) => r + 1) };
 }
 
@@ -110,15 +111,64 @@ export function SendVideo() {
   );
 }
 
-/** For the parent: only finished videos, nothing else to think about. */
-export function ParentVideos({ language, label }: { language: Language; label: string }) {
-  const { list } = useVideos();
-  const ready = list.find((m) => m.url && m.language === language) ?? list.find((m) => m.url);
-  if (!ready) return null;
+const SEEN = "setu-videos-seen";
+const HIDDEN = "setu-videos-hidden";
+const stored = (key: string): string[] => {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "[]");
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * The parent's finished videos. Seen and removed are remembered on this phone only,
+ * so removing one here never takes it away from the child.
+ */
+export function useParentVideos(enabled: boolean) {
+  const { list } = useVideos(enabled);
+  const [seen, setSeen] = useState<string[]>([]);
+  const [hidden, setHidden] = useState<string[]>([]);
+  useEffect(() => {
+    setSeen(stored(SEEN));
+    setHidden(stored(HIDDEN));
+  }, []);
+  const keep = (key: string, ids: string[], set: (ids: string[]) => void) => {
+    set(ids);
+    try {
+      localStorage.setItem(key, JSON.stringify(ids.slice(-50)));
+    } catch {
+      // A private window: it is forgotten on reload.
+    }
+  };
+  const videos = list.filter((m) => m.url && !hidden.includes(m.id));
+  const unseen = videos.filter((m) => !seen.includes(m.id));
+  return {
+    videos,
+    unseen: unseen.length,
+    markSeen: () => unseen.length && keep(SEEN, [...seen, ...unseen.map((m) => m.id)], setSeen),
+    remove: (id: string) => keep(HIDDEN, [...hidden, id], setHidden),
+  };
+}
+
+type Words = { childVideo: string; noVideos: string; remove: string; removeSure: string };
+
+/** Removing takes two taps, so a slip of the thumb loses nothing. */
+export function ParentVideoList({ videos, remove, t }: { videos: { id: string; url?: string }[]; remove: (id: string) => void; t: Words }) {
+  const [asking, setAsking] = useState("");
+  if (!videos.length) return <p className="text-muted">{t.noVideos}</p>;
   return (
-    <div className="mb-8 w-full text-left">
-      <p className="mb-2 text-xl font-semibold">{label}</p>
-      <video controls playsInline preload="metadata" src={ready.url} className="w-full rounded-2xl bg-navy" />
-    </div>
+    <>
+      {videos.map((m) => (
+        <article key={m.id} className="rounded-3xl bg-cream p-4">
+          <p className="mb-3 text-xl font-semibold">{t.childVideo}</p>
+          <video controls playsInline preload="metadata" src={m.url} className="max-h-[55dvh] w-full rounded-2xl bg-navy" />
+          <button type="button" onClick={() => (asking === m.id ? remove(m.id) : setAsking(m.id))} className={`mt-3 flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl px-5 text-lg font-semibold ${asking === m.id ? "bg-[#8f1d14] text-ivory" : "border-2 border-line bg-ivory"}`}>
+            <Trash2 size={20} />
+            {asking === m.id ? t.removeSure : t.remove}
+          </button>
+        </article>
+      ))}
+    </>
   );
 }

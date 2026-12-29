@@ -1,11 +1,11 @@
 "use client";
-import { Camera, Loader2, Mic, Send, ShieldAlert, Square, Volume2, Users } from "lucide-react";
+import { Camera, Loader2, Mic, Send, ShieldAlert, Square, Video, Volume2, Users } from "lucide-react";
 import { motion, MotionConfig } from "motion/react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { DemoNote } from "@/components/demo-note";
 import { Journey } from "@/components/journey";
-import { ParentVideos } from "@/components/video-messages";
+import { ParentVideoList, useParentVideos } from "@/components/video-messages";
 import { TalkToSetu } from "@/components/talk-to-setu";
 import { Mark } from "@/components/shell";
 import { cn } from "@/components/ui";
@@ -46,7 +46,7 @@ const Rings = ({ strength = 0 }: { strength?: number }) => (
 
 export default function ParentPage() {
   const [language, setLanguage] = useState<Language>("hi-IN");
-  const [tab, setTab] = useState<"ask" | "guides" | "mine">("ask");
+  const [tab, setTab] = useState<"ask" | "videos" | "guides" | "mine">("ask");
   const [ask, setAsk] = useState<Ask>({ step: "idle" });
   const [typed, setTyped] = useState("");
   const [error, setError] = useState("");
@@ -57,6 +57,12 @@ export default function ParentPage() {
   const t = STRINGS[language];
   const session = useSession();
   const guest = session?.guest;
+  const videos = useParentVideos(guest === false);
+  const hasVideos = videos.videos.length > 0;
+  // Opening the videos tab is what marks them as seen.
+  useEffect(() => {
+    if (tab === "videos") videos.markSeen();
+  }, [tab, videos.unseen]); // eslint-disable-line react-hooks/exhaustive-deps
   const preferred = session?.user?.language;
 
   // A choice made on this device wins; otherwise the language chosen with the account.
@@ -162,7 +168,11 @@ export default function ParentPage() {
 
       {tab === "ask" && ask.step !== "answer" && !paper && (
         <section className="flex flex-col items-center pt-4 text-center sm:pt-10">
-          {guest === false && !busy && <ParentVideos language={language} label={t.childVideo} />}
+          {videos.unseen > 0 && !busy && !recorder.recording && (
+            <button type="button" onClick={() => { speaker.stop(); setTab("videos"); }} className={cn(big, "mb-5 bg-amber/45 text-navy")}>
+              <Video size={22} />{t.newVideo}
+            </button>
+          )}
           <div className="relative">
             {recorder.recording && <Rings strength={recorder.levels.at(-1)} />}
             <motion.button type="button" onClick={mic} disabled={busy} aria-label={recorder.recording ? t.stop : t.tap} whileTap={{ scale: 0.95 }} animate={{ boxShadow: `0 0 0 ${recorder.recording ? 10 + (recorder.levels.at(-1) ?? 0) * 34 : 0}px rgba(233,182,107,0.4)` }} className={cn("relative grid size-40 place-items-center sm:size-48 rounded-full text-ivory", recorder.recording ? "bg-clay" : "bg-navy")}>
@@ -255,6 +265,12 @@ export default function ParentPage() {
         </section>
       )}
 
+      {tab === "videos" && (
+        <section className="space-y-5 pt-7">
+          <ParentVideoList videos={videos.videos} remove={videos.remove} t={t} />
+        </section>
+      )}
+
       {tab === "guides" && (
         <section className="space-y-3 pt-7">
           {family.data && !family.data.guides.length && <p className="text-muted">{t.noGuides}</p>}
@@ -294,9 +310,12 @@ export default function ParentPage() {
       )}
       {family.error && tab !== "ask" && <p role="alert" className="mt-4 text-base">{family.error}</p>}
 
-      <nav className="fixed inset-x-0 bottom-0 mx-auto grid max-w-md grid-cols-3 gap-2 border-t border-line bg-ivory p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
-        {(["ask", "guides", "mine"] as const).map((id) => (
-          <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => { speaker.stop(); setTab(id); }} className={cn("min-h-14 rounded-2xl text-base font-semibold", tab === id ? "bg-navy text-ivory" : "text-muted")}>{t[id]}</button>
+      <nav className="fixed inset-x-0 bottom-0 mx-auto grid max-w-md auto-cols-fr grid-flow-col gap-2 border-t border-line bg-ivory p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
+        {(["ask", ...(hasVideos || tab === "videos" ? (["videos"] as const) : []), "guides", "mine"] as const).map((id) => (
+          <button key={id} type="button" aria-current={tab === id ? "page" : undefined} onClick={() => { speaker.stop(); setTab(id); }} className={cn("relative min-h-14 rounded-2xl px-1 font-semibold", hasVideos ? "text-sm" : "text-base", tab === id ? "bg-navy text-ivory" : "text-muted")}>
+            {t[id]}
+            {id === "videos" && videos.unseen > 0 && <span aria-hidden className="absolute top-2 right-2 size-2.5 rounded-full bg-clay" />}
+          </button>
         ))}
       </nav>
     </main>
