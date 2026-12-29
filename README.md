@@ -2,7 +2,9 @@
 
 **Maa ki baat, chat mein khoye nahi.** No parent's message gets buried.
 
-**Live demo: https://setu-family.onrender.com** (no account needed to look around, made-up family)
+**Live demo: https://setufamily.thelakshya.me** (no account needed to look around, made-up family)
+
+Backup address: https://setu-family.onrender.com
 
 Setu (सेतु, "bridge") helps children keep up with their parents, and helps parents get help in their own language.
 
@@ -16,7 +18,7 @@ Setu (सेतु, "bridge") helps children keep up with their parents, and hel
 
 ## Try it in two minutes
 
-1. Open the [live demo](https://setu-family.onrender.com) and watch or skip the short intro. The inbox holds hand-written examples marked **Sample**.
+1. Open the [live demo](https://setufamily.thelakshya.me) and watch or skip the short intro. The inbox holds hand-written examples marked **Sample**.
 2. On a question, press **Suggest a reply**, or **Speak it** and say your answer.
 3. Open **Parent screen**. Press the microphone and ask "TV mein WiFi kaise lagayein?"
 4. Type "Bank se call aaya, OTP bhejo bol rahe hain" to see the scam warning.
