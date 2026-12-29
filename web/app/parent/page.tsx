@@ -161,32 +161,32 @@ export default function ParentPage() {
       {error && <p role="alert" className="mt-5 rounded-2xl border border-clay/40 bg-clay/5 px-4 py-3 text-base">{error}</p>}
 
       {tab === "ask" && ask.step !== "answer" && !paper && (
-        <section className="flex flex-col items-center pt-10 text-center">
+        <section className="flex flex-col items-center pt-4 text-center sm:pt-10">
           {guest === false && !busy && <ParentVideos language={language} label={t.childVideo} />}
           <div className="relative">
             {recorder.recording && <Rings strength={recorder.levels.at(-1)} />}
-            <motion.button type="button" onClick={mic} disabled={busy} aria-label={recorder.recording ? t.stop : t.tap} whileTap={{ scale: 0.95 }} animate={{ boxShadow: `0 0 0 ${recorder.recording ? 10 + (recorder.levels.at(-1) ?? 0) * 34 : 0}px rgba(233,182,107,0.4)` }} className={cn("relative grid size-48 place-items-center rounded-full text-ivory", recorder.recording ? "bg-clay" : "bg-navy")}>
+            <motion.button type="button" onClick={mic} disabled={busy} aria-label={recorder.recording ? t.stop : t.tap} whileTap={{ scale: 0.95 }} animate={{ boxShadow: `0 0 0 ${recorder.recording ? 10 + (recorder.levels.at(-1) ?? 0) * 34 : 0}px rgba(233,182,107,0.4)` }} className={cn("relative grid size-40 place-items-center sm:size-48 rounded-full text-ivory", recorder.recording ? "bg-clay" : "bg-navy")}>
               {busy ? <Loader2 size={60} className="animate-spin" /> : recorder.recording ? <Square size={52} fill="currentColor" /> : <Mic size={72} />}
             </motion.button>
           </div>
-          <div aria-hidden className="mt-8 flex h-10 items-center gap-1">
+          <div aria-hidden className="mt-4 flex h-10 items-center gap-1 sm:mt-8">
             {recorder.levels.map((l, i) => <span key={i} className={cn("w-1.5 rounded-full", recorder.recording ? "bg-clay" : "bg-line")} style={{ height: `${6 + l * 34}px` }} />)}
           </div>
           <p role="status" className="mt-4 text-2xl font-medium text-balance">{recorder.recording ? t.listening : ask.step === "hearing" ? t.hearing : ask.step === "thinking" ? t.thinking : t.tap}</p>
           {ask.step === "thinking" && <p className="mt-3 text-muted">“{ask.question}”</p>}
           {!busy && !recorder.recording && (
-            <form className="mt-10 flex w-full gap-2" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { submit(typed.trim()); setTyped(""); } }}>
+            <form className="mt-5 flex w-full gap-2 sm:mt-10" onSubmit={(e) => { e.preventDefault(); if (typed.trim()) { submit(typed.trim()); setTyped(""); } }}>
               <input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={500} aria-label={t.type} placeholder={t.type} className="min-h-14 min-w-0 flex-1 rounded-2xl border border-line bg-white px-4" />
               <button type="submit" aria-label={t.send} className="grid min-h-14 w-14 place-items-center rounded-2xl bg-navy text-ivory"><Send /></button>
             </form>
           )}
+          {!busy && !recorder.recording && <TalkToSetu language={language} onStart={() => speaker.stop()} />}
           {!busy && !recorder.recording && (
             <label className={cn(big, "mt-3 cursor-pointer border-2 border-line focus-within:outline-2 focus-within:outline-clay")}>
               <Camera size={22} />{t.readPaper}
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => { photo(e.target.files?.[0]); e.target.value = ""; }} />
             </label>
           )}
-          {!busy && !recorder.recording && <TalkToSetu language={language} onStart={() => speaker.stop()} />}
         </section>
       )}
 

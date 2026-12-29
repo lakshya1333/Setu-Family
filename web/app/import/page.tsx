@@ -137,7 +137,8 @@ export default function ImportPage() {
     const n = stage.items.length;
     return (
       <>
-        <PageTitle title={n ? `Setu found ${n} ${n === 1 ? "thing" : "things"} worth remembering.` : "Setu found nothing to follow up."}>
+        {/* The serif face draws 1 like an l, so the number is set in the sans face. */}
+        <PageTitle title={n ? <>Setu found <span className="font-sans font-semibold tabular-nums">{n}</span> {n === 1 ? "thing" : "things"} worth remembering.</> : "Setu found nothing to follow up."}>
           {n ? "Untick anything that is wrong. Only ticked items are saved." : "No questions, promises or dates were found. Try a different or longer chat."}
         </PageTitle>
         {stage.demo && <p className="mb-5 rounded-lg bg-amber/35 px-4 py-3 text-sm">Sample results written by hand. Sarvam did not produce these.</p>}

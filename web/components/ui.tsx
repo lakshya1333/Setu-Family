@@ -30,7 +30,7 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
   );
 }
 
-export function PageTitle({ title, children }: { title: string; children?: React.ReactNode }) {
+export function PageTitle({ title, children }: { title: React.ReactNode; children?: React.ReactNode }) {
   return (
     <header className="mb-7">
       <h1 className="font-serif text-4xl leading-tight text-balance sm:text-5xl">{title}</h1>

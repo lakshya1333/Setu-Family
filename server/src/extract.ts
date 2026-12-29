@@ -180,6 +180,11 @@ export async function extract(messages: Message[], complete: Complete, onProgres
     }
   }
 
+  // One thing asked once: the same words listed as both a question and a request stay a question.
+  for (const [key, item] of items) {
+    if (item.type === "request" && items.has(`question:${key.slice("request:".length)}`)) items.delete(key);
+  }
+
   // Second pass: was a question or request answered later?
   const open = [...items.values()].filter((i) => i.type === "question" || i.type === "request");
   // One item per call: with several together, a reply to one was credited to another.
