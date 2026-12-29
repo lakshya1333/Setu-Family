@@ -50,6 +50,9 @@ export function WaitingBridge({ items, onPatch }: { items: Item[]; onPatch: (id:
   // Only a question whose words are on screen counts as seen.
   useSeen(current && !current.item ? [current.id] : []);
 
+  // A family with nothing saved yet has nothing to show: the import card below is its first step.
+  if (!items.length && !waiting.length) return null;
+
   return (
     <section ref={water} aria-label="Waiting for an answer" className="mb-8 scroll-mt-4">
       <div className="relative overflow-hidden rounded-3xl bg-navy text-ivory">

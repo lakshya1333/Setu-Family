@@ -164,7 +164,7 @@ export default function ImportPage() {
         </ul>
         {stage.rejected > 0 && <p className="mt-3 text-sm text-muted">{stage.rejected} suggestion{stage.rejected > 1 ? "s were" : " was"} dropped because the quoted words were not in the chat.</p>}
         <div className="mt-6 flex flex-wrap gap-3">
-          {n > 0 && !guest && <Button disabled={!picked.size || busy} onClick={() => save(stage.items)}>{busy && <Loader2 size={16} className="animate-spin" />}Save {picked.size} to inbox</Button>}
+          {n > 0 && !guest && !stage.demo && <Button disabled={!picked.size || busy} onClick={() => save(stage.items)}>{busy && <Loader2 size={16} className="animate-spin" />}Save {picked.size} to inbox</Button>}
           <Button variant="ghost" onClick={() => setStage({ name: "choose" })}>Discard and start again</Button>
         </div>
       </>
